@@ -1009,6 +1009,117 @@
       border-top: 1px solid var(--hairline);
     }
 
+    .ctrl-num {
+      width: 52px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      padding: 0 2px;
+    }
+    .ctrl-unit, .ctrl-val {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-right: 4px;
+      user-select: none;
+    }
+    .ctrl-slider {
+      width: 74px;
+      accent-color: var(--kpi-blinds);
+      cursor: pointer;
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+      height: 32px;
+      align-items: center;
+    }
+    .seg-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .fp-builder {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+    }
+    .fp-builder.show { display: flex; }
+    .fp-builder-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fp-builder-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .fp-builder-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .fp-builder-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fp-builder-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      padding: 5px 8px;
+    }
+    .fp-builder-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-width: 48px;
+    }
+    .fp-builder-row .cs-select {
+      height: 28px;
+      font-size: 12px;
+      padding: 0 8px;
+      max-width: 240px;
+    }
+    .fp-builder-row .icon-btn { margin-left: auto; }
+
     /* Report Decision Card */
     .summary-card {
       background: var(--bg-card);
@@ -1133,7 +1244,7 @@
 
       <div class="sidebar-footer">
         <span id="memoryInfo" class="mono">0 files loaded</span>
-        <span>Local browser only</span>
+        <span id="storageStatus" class="mono">Local session</span>
       </div>
     </aside>
 
@@ -1456,17 +1567,35 @@
                   <option value="levels">Selected Run · All Levels</option>
                   <option value="variants">All Variants · Small Multiples</option>
                   <option value="diff">Spatial Diff · Run − Reference</option>
+                  <option value="custom">Custom View · Multi-Tile</option>
                 </select>
               </label>
               <label id="fpRefField" class="ctrl-field" style="display:none;">
                 <span class="ctrl-k">Compare vs.</span>
                 <select id="fpRefSelect" class="cs-select"></select>
               </label>
-              <label class="ctrl-field">
+              <label id="fpLevelField" class="ctrl-field">
                 <span class="ctrl-k">Level</span>
                 <select id="fpLevelSelect" class="cs-select">
                   <option value="all">All Levels / Floors</option>
                 </select>
+              </label>
+              <label id="fpLayerField" class="ctrl-field" style="display:none;">
+                <span class="ctrl-k">Layer</span>
+                <select id="fpLayerSelect" class="cs-select">
+                  <option value="all">All Layers</option>
+                </select>
+              </label>
+              <label id="fpUnitField" class="ctrl-field" style="display:none;">
+                <span class="ctrl-k">Unit</span>
+                <select id="fpUnitSelect" class="cs-select">
+                  <option value="all">All Units</option>
+                </select>
+              </label>
+              <label class="ctrl-field" title="Merge planes within this vertical Z tolerance (meters)">
+                <span class="ctrl-k">Z-Tol</span>
+                <input id="fpLevelTolInput" class="ctrl-num" type="number" min="0" max="10" step="0.05" value="0.5" />
+                <span class="ctrl-unit mono">m</span>
               </label>
               <label class="ctrl-field">
                 <span class="ctrl-k">Metric</span>
@@ -1502,8 +1631,25 @@
             </div>
             <div class="controls-right">
               <button id="btnFpWalls" class="pill-toggle active" type="button" title="Toggle CAD wall &amp; window plan cuts from .csr">CAD Walls</button>
+              <button id="btnFpLabels" class="pill-toggle" type="button" title="Toggle unit labels on floorplan">Labels</button>
               <button id="btnFpSensors" class="pill-toggle active" type="button" title="Toggle sensor point markers">Sensors</button>
+              <div id="fpSensorSizeField" class="ctrl-field" title="Sensor dot size: Auto scales to floorplan density; drag slider for manual size">
+                <span class="ctrl-k">Dot</span>
+                <input id="fpSensorSizeSlider" class="ctrl-slider" type="range" min="0.15" max="2.5" step="0.05" value="0.8" />
+                <span id="fpSensorSizeLabel" class="mono ctrl-val">Auto</span>
+                <button id="btnFpSensorAuto" class="btn-xs" type="button" title="Reset to automatic sensor scaling">Auto</button>
+              </div>
             </div>
+          </div>
+
+          <div id="fpCustomBuilder" class="fp-builder">
+            <div class="fp-builder-head">
+              <span class="fp-builder-title">Custom View Tiles — choose any Run, Level, Layer, or Unit per tile</span>
+              <div class="fp-builder-actions">
+                <button id="btnFpAddTile" class="btn-xs" type="button">+ Add tile</button>
+              </div>
+            </div>
+            <div id="fpCustomRows" class="fp-builder-rows"></div>
           </div>
 
           <div id="fpScrubber" class="fp-scrubber">
@@ -1563,8 +1709,24 @@
       <section id="viewCompare" class="view-section">
         <div class="controls-bar">
           <div class="controls-left">
+            <div class="seg-toggle" role="group" aria-label="Compare mode">
+              <button id="btnCmpModeVariants" class="seg-btn active" type="button">Variants</button>
+              <button id="btnCmpModeUnits" class="seg-btn" type="button">Units &amp; Levels</button>
+            </div>
             <label class="status-pill">Compare vs.:
               <select id="cmpRefSelect" class="cs-select" style="height:28px;border:none;background:transparent;padding:0 4px;"></select>
+            </label>
+            <label id="cmpLevelField" class="ctrl-field" style="display:none;">
+              <span class="ctrl-k">Level</span>
+              <select id="cmpLevelSelect" class="cs-select">
+                <option value="all">All Levels</option>
+              </select>
+            </label>
+            <label id="cmpLayerField" class="ctrl-field" style="display:none;">
+              <span class="ctrl-k">Layer</span>
+              <select id="cmpLayerSelect" class="cs-select">
+                <option value="all">All Layers</option>
+              </select>
             </label>
             <select id="cmpAreaSelect" class="cs-select" aria-label="Comparison area filter">
               <option value="all">All Areas</option>
@@ -1581,6 +1743,18 @@
           <div class="controls-right">
             <button id="btnExportCmpCsv" class="btn btn-secondary" type="button">Export comparison CSV</button>
           </div>
+        </div>
+
+        <div id="cmpUnitsBuilder" class="fp-builder">
+          <div class="fp-builder-head">
+            <span class="fp-builder-title">Compare Specific Units &amp; Levels — pick any combination across levels, layers, units, or variants</span>
+            <div class="fp-builder-actions">
+              <button id="btnCmpAddItem" class="btn-xs" type="button">+ Add item</button>
+              <button id="btnCmpAddAllLevels" class="btn-xs" type="button">+ All levels</button>
+              <button id="btnCmpAddLayers" class="btn-xs" type="button">+ All layers</button>
+            </div>
+          </div>
+          <div id="cmpUnitsRows" class="fp-builder-rows"></div>
         </div>
 
         <div class="panel">
@@ -2102,7 +2276,11 @@
         singleMetric: "udi",
         singleArea: "all",
         singleSchedule: "annual",
+        cmpMode: "variants",
+        cmpLevel: "all",
+        cmpLayer: "all",
         cmpArea: "all",
+        cmpItems: [],
         cmpSchedule: "annual",
         cmpOverlayMetric: "acc",
         cmpSortCol: "udia",
@@ -2116,12 +2294,18 @@
         monthlyMetric: "delta_acc",
         carpetMode: "udia",
         carpetArea: "all",
+        levelTolerance: 0.5,
         fpMode: "levels",
         fpLevel: "all",
+        fpLayer: "all",
+        fpUnit: "all",
+        fpCustomTiles: [],
         fpMetric: "sda_cs",
         fpPalette: "rhino",
         fpShowWalls: true,
+        fpShowLabels: false,
         fpShowSensors: true,
+        fpSensorSize: "auto",
         fpDay: 171,
         fpHour: 12,
         settings: { ...DEFAULT_SETTINGS },
@@ -2575,15 +2759,20 @@
           const nPts = ptEntries.length;
           const coords = new Float64Array(nPts * 3);
           const zs = [];
+          let sumX = 0, sumY = 0;
           for (let i = 0; i < nPts; i++) {
             const p = readPoint3(ptEntries[i].v);
             coords[i * 3] = p[0];
             coords[i * 3 + 1] = p[1];
             coords[i * 3 + 2] = p[2];
+            sumX += p[0];
+            sumY += p[1];
             zs.push(p[2]);
           }
           zs.sort((a, b) => a - b);
           const medianZ = zs.length ? zs[Math.floor(zs.length / 2)] : 0;
+          const cx = nPts > 0 ? sumX / nPts : 0;
+          const cy = nPts > 0 ? sumY / nPts : 0;
 
           const cellAreasArr = (ad[23] || []).map(e => e.v);
           let spacingH = Number(pbFirst(ad2, 6, 0));
@@ -2592,6 +2781,7 @@
             if (sortedCA.length) spacingH = Math.sqrt(sortedCA[Math.floor(sortedCA.length / 2)]);
           }
           if (!(spacingH > 0)) spacingH = estimateGridSpacing(coords, nPts);
+          const areaM2 = Number(pbFirst(ad, 30, 0)) || (nPts * spacingH * spacingH);
 
           const toF32 = (arr) => {
             const out = new Float32Array(nPts);
@@ -2652,12 +2842,16 @@
           areas.push({ name: `Area ${ai + 1} (${areaName})`, rawName: areaName, start: sensorOffset, count: nPts, activeCount });
           spatialAreas.push({
             index: ai,
+            idx: ai,
             name: areaName,
             displayName: areas.length > 1 || areaName !== "1" ? `Area ${areaName}` : `Area ${ai + 1}`,
             nPts,
             start: sensorOffset,
             activeCount,
             coords,
+            cx,
+            cy,
+            areaM2,
             medianZ,
             spacingH,
             da300,
@@ -3353,10 +3547,182 @@
         );
       }
 
+      function formatLevelAreaSummary(areas) {
+        if (!areas || !areas.length) return "Empty";
+        const counts = new Map();
+        for (const a of areas) counts.set(a.name, (counts.get(a.name) || 0) + 1);
+        const hasDupes = Array.from(counts.values()).some(c => c > 1);
+        if (!hasDupes) return areas.map(a => `Area ${a.name}`).join(" + ");
+        return Array.from(counts.entries())
+          .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
+          .map(([name, cnt]) => (cnt > 1 ? `${cnt}× ${name}` : name))
+          .join(", ");
+      }
+
+      function makeCompactUnitTag(layerName, numInLayer, totalInLayer) {
+        const clean = String(layerName || "U").trim();
+        const shortLead = clean.match(/^([A-Za-z0-9]{1,3})(?:[_\-\s].*)?$/);
+        if (totalInLayer > 1) {
+          return shortLead && clean.length > 4 ? `${shortLead[1]}${numInLayer}` : `${clean} #${numInLayer}`;
+        }
+        return clean.length > 10 && shortLead ? shortLead[1] : clean;
+      }
+
+      function getSpatialLevels(run, tol = state.levelTolerance) {
+        if (!run || !run.spatial || !run.spatial.areas.length) return [];
+        const effTol = Math.max(0.001, Number.isFinite(Number(tol)) ? Number(tol) : 0.5);
+        const sorted = [...run.spatial.areas].sort((a, b) => a.medianZ - b.medianZ || a.index - b.index);
+        const groups = [];
+        for (const sa of sorted) {
+          let g = groups.find(item => Math.abs(item.z - sa.medianZ) <= effTol);
+          if (!g) {
+            g = { idx: groups.length, z: sa.medianZ, areas: [] };
+            groups.push(g);
+          }
+          g.areas.push(sa);
+          g.z = g.areas.reduce((s, x) => s + x.medianZ, 0) / g.areas.length;
+        }
+        const cuts = run.spatial.planCuts || [];
+        const maxCutDz = Math.max(1.6, effTol + 0.5);
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          // Deterministic spatial sort within each layer (north-to-south, west-to-east)
+          const byLayer = new Map();
+          for (const sa of g.areas) {
+            if (!byLayer.has(sa.name)) byLayer.set(sa.name, []);
+            byLayer.get(sa.name).push(sa);
+          }
+          const layers = Array.from(byLayer.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          const unitMeta = new Map();
+          const orderedAreas = [];
+          for (const lname of layers) {
+            const list = byLayer.get(lname).sort((a, b) => ((b.cy || 0) - (a.cy || 0)) || ((a.cx || 0) - (b.cx || 0)) || (a.index - b.index));
+            const total = list.length;
+            list.forEach((sa, k) => {
+              const num = k + 1;
+              const shortTag = total > 1 ? `${lname} #${num}` : lname;
+              const compactTag = makeCompactUnitTag(lname, num, total);
+              const sdaTxt = sa.preSummaries ? ` · sDA ${sa.preSummaries.sda.toFixed(0)}%` : "";
+              const m2Txt = sa.areaM2 ? ` · ${Math.round(sa.areaM2)}m²` : "";
+              unitMeta.set(sa.index, {
+                layerName: lname,
+                numInLayer: num,
+                totalInLayer: total,
+                shortTag,
+                compactTag,
+                displayLabel: `${shortTag}${sdaTxt}${m2Txt} (Area ${sa.index + 1})`
+              });
+              orderedAreas.push(sa);
+            });
+          }
+          g.areas = orderedAreas;
+          g.layers = layers;
+          g.unitMeta = unitMeta;
+          const summary = formatLevelAreaSummary(g.areas);
+          g.label = `Level ${i + 1} · z = ${g.z.toFixed(2)} m (${summary})`;
+          g.shortLabel = `L${i + 1} · z = ${g.z.toFixed(2)} m (${summary})`;
+          // Prefer populated planCuts when merging across elevations
+          let bestCut = null, bestDz = maxCutDz;
+          for (const cut of cuts) {
+            if (!cut.layers || !cut.layers.length) continue;
+            const dz = Math.abs(cut.z - g.z);
+            if (dz < bestDz) { bestDz = dz; bestCut = cut; }
+          }
+          if (!bestCut) {
+            for (const cut of cuts) {
+              const dz = Math.abs(cut.z - g.z);
+              if (dz < bestDz) { bestDz = dz; bestCut = cut; }
+            }
+          }
+          g.planCut = bestCut;
+        }
+        return groups;
+      }
+
+      function filterLevelAreas(level, layerKey = "all", unitKey = "all") {
+        if (!level || !level.areas) return null;
+        let filtered = level.areas;
+        let scopeTag = "";
+        if (unitKey && unitKey !== "all") {
+          const uIdx = parseInt(unitKey, 10);
+          filtered = filtered.filter(sa => sa.index === uIdx);
+          const meta = level.unitMeta?.get(uIdx);
+          scopeTag = meta ? meta.shortTag : `Area ${uIdx + 1}`;
+        } else if (layerKey && layerKey !== "all") {
+          filtered = filtered.filter(sa => sa.name === layerKey);
+          scopeTag = `${layerKey} (${filtered.length})`;
+        }
+        if (!filtered.length) return null;
+        if (!scopeTag) return level;
+        const baseLvl = `Level ${level.idx + 1} · z = ${level.z.toFixed(2)} m`;
+        return {
+          ...level,
+          areas: filtered,
+          label: `${baseLvl} · ${scopeTag}`,
+          shortLabel: `L${level.idx + 1} (${level.z.toFixed(2)}m) · ${scopeTag}`,
+          _spanCache: null
+        };
+      }
+
+      function getRunUnitInfo(run, areaIdx) {
+        if (!run?.spatial?.areas?.length) return null;
+        const lvls = getSpatialLevels(run);
+        for (const lvl of lvls) {
+          const meta = lvl.unitMeta.get(areaIdx);
+          if (meta) return { levelIdx: lvl.idx, levelZ: lvl.z, ...meta };
+        }
+        return null;
+      }
+
+      function buildScopeAreaKey(levelKey, layerKey, unitKey) {
+        if (unitKey && unitKey !== "all") return String(unitKey);
+        const hasLvl = levelKey && levelKey !== "all";
+        const hasLay = layerKey && layerKey !== "all";
+        if (hasLvl && hasLay) return `lvl:${levelKey}|type:${layerKey}`;
+        if (hasLvl) return `lvl:${levelKey}`;
+        if (hasLay) return `type:${layerKey}`;
+        return "all";
+      }
+
+      function resolveAreaIndices(run, areaKey) {
+        const nAreas = run?.spatial?.areas?.length || run?.nAreas || 0;
+        if (!areaKey || areaKey === "all" || nAreas <= 0) return null;
+        const keyStr = String(areaKey);
+        if (keyStr.startsWith("lvl:") || keyStr.startsWith("type:")) {
+          if (!run?.spatial?.areas?.length) return null;
+          const parts = keyStr.split("|");
+          let lvlPart = null, typePart = null;
+          for (const p of parts) {
+            if (p.startsWith("lvl:")) lvlPart = parseInt(p.slice(4), 10);
+            else if (p.startsWith("type:")) typePart = p.slice(5);
+          }
+          const lvls = getSpatialLevels(run);
+          let pool = run.spatial.areas;
+          if (lvlPart != null && Number.isFinite(lvlPart)) {
+            if (lvlPart < 0 || lvlPart >= lvls.length) return null;
+            pool = lvls[lvlPart].areas;
+          }
+          if (typePart != null) {
+            pool = pool.filter(sa => sa.name === typePart);
+          }
+          return pool.map(sa => sa.index);
+        }
+        const idx = parseInt(keyStr.startsWith("idx:") ? keyStr.slice(4) : keyStr, 10);
+        if (Number.isFinite(idx) && idx >= 0 && idx < nAreas) return [idx];
+        return null;
+      }
+
+      function sanitizeAreaKeyForRun(run, areaKey) {
+        if (!areaKey || areaKey === "all") return "all";
+        const resolved = resolveAreaIndices(run, areaKey);
+        return resolved && resolved.length ? String(areaKey) : "all";
+      }
+
       function computeViewData(run, areaKey, scheduleKey) {
         if (run.kind === "csr-spatial") {
           const st = state.settings;
-          const cacheKey = `${areaKey}|${scheduleKey}|${st.areaWeight}|${st.excludeZero}|${st.sdaPct}|${st.aseHrs}`;
+          const tolKey = String(areaKey).startsWith("lvl:") ? `|tol:${state.levelTolerance}` : "";
+          const cacheKey = `${areaKey}${tolKey}|${scheduleKey}|${st.areaWeight}|${st.excludeZero}|${st.sdaPct}|${st.aseHrs}`;
           if (run.cache.has(cacheKey)) return run.cache.get(cacheKey);
           const saList = run.spatial.areas;
           const nS = run.nSensors;
@@ -3377,26 +3743,31 @@
               sensorAseHrs[dst] = sa.aseHrs[i];
             }
           }
-          const areaIdx = areaKey === "all" ? -1 : parseInt(areaKey, 10);
+          const selRaw = resolveAreaIndices(run, areaKey);
+          const isAll = selRaw === null;
+          const selIndices = isAll ? saList.map((_, i) => i) : selRaw;
           const weights = new Float64Array(saList.length);
-          if (areaIdx >= 0 && areaIdx < saList.length) {
-            weights[areaIdx] = 1;
-          } else if (st.areaWeight === "sensors") {
-            const tot = st.excludeZero ? Math.max(1, run.activeCount) : Math.max(1, nS);
-            for (let a = 0; a < saList.length; a++) weights[a] = (st.excludeZero ? saList[a].activeCount : saList[a].nPts) / tot;
-          } else {
-            for (let a = 0; a < saList.length; a++) weights[a] = 1 / saList.length;
+          if (selIndices.length === 1) {
+            weights[selIndices[0]] = 1;
+          } else if (selIndices.length > 1) {
+            if (st.areaWeight === "sensors") {
+              let tot = 0;
+              for (const a of selIndices) tot += st.excludeZero ? saList[a].activeCount : saList[a].nPts;
+              tot = Math.max(1, tot);
+              for (const a of selIndices) weights[a] = (st.excludeZero ? saList[a].activeCount : saList[a].nPts) / tot;
+            } else {
+              for (const a of selIndices) weights[a] = 1 / selIndices.length;
+            }
           }
 
           let udiA = 0, udiS = 0, udiE = 0, udiF = 0, sda = 0, ase = 0, avgLux = 0, blindsOpen = 0, usedSensors = 0, excludedSensors = 0;
-          if (!st.excludeZero && st.sdaPct === 50 && st.aseHrs === 250 && areaIdx < 0 && st.areaWeight === "equal") {
-            Object.assign({ }, run.spatial.projectSummary);
+          if (!st.excludeZero && st.sdaPct === 50 && st.aseHrs === 250 && isAll && st.areaWeight === "equal") {
             const ps = run.spatial.projectSummary;
             udiA = ps.udiA; udiS = ps.udiS; udiE = ps.udiE; udiF = ps.udiF;
             sda = ps.sda; ase = ps.ase; avgLux = ps.avgLux; blindsOpen = ps.blindsOpen;
             usedSensors = nS;
           } else {
-            for (let a = 0; a < saList.length; a++) {
+            for (const a of selIndices) {
               const w = weights[a];
               const sa = saList[a];
               if (w === 0) continue;
@@ -3420,10 +3791,11 @@
               avgLux += w * (aLux / den);
               blindsOpen += w * sa.preSummaries.blindsOpen;
             }
-            const s0 = areaIdx >= 0 ? saList[areaIdx].start : 0;
-            const c0 = areaIdx >= 0 ? saList[areaIdx].nPts : nS;
-            for (let s = s0; s < s0 + c0; s++) {
-              if (st.excludeZero && !run.activeMask[s]) excludedSensors++; else usedSensors++;
+            for (const a of selIndices) {
+              const sa = saList[a];
+              for (let s = sa.start; s < sa.start + sa.nPts; s++) {
+                if (st.excludeZero && !run.activeMask[s]) excludedSensors++; else usedSensors++;
+              }
             }
           }
 
@@ -3487,12 +3859,15 @@
         }
 
         const st = state.settings;
-        const cacheKey = `${areaKey}|${scheduleKey}|${st.areaWeight}|${st.excludeZero}|${st.udiLow}|${st.udiMin}|${st.udiMax}|${st.sdaLux}|${st.sdaPct}|${st.aseLux}|${st.aseHrs}`;
+        const tolKey = String(areaKey).startsWith("lvl:") ? `|tol:${state.levelTolerance}` : "";
+        const cacheKey = `${areaKey}${tolKey}|${scheduleKey}|${st.areaWeight}|${st.excludeZero}|${st.udiLow}|${st.udiMin}|${st.udiMax}|${st.sdaLux}|${st.sdaPct}|${st.aseLux}|${st.aseHrs}`;
         if (run.cache.has(cacheKey)) return run.cache.get(cacheKey);
 
         const { nHrs, nSensors, nAreas, hrs, hmap, arr6, bigOrig, areas, contiguousAreas, activeMask } = run;
         const { mask, activeSunlit, totalHoursInSched } = getScheduleMask(run, scheduleKey);
-        const areaIdx = areaKey === "all" ? -1 : parseInt(areaKey, 10);
+        const selRaw = resolveAreaIndices(run, areaKey);
+        const isAll = selRaw === null;
+        const selIndices = isAll ? Array.from({ length: nAreas }, (_, i) => i) : selRaw;
         const defaultThresh = isDefaultThresholds(st);
         const exZero = Boolean(st.excludeZero && activeMask && bigOrig);
 
@@ -3506,21 +3881,23 @@
         const hBlindsOpen = new Float32Array(nHrs);
 
         const weights = new Float64Array(nAreas);
-        if (areaIdx >= 0) {
-          weights[areaIdx] = 1.0;
-        } else if (st.areaWeight === "sensors" && nSensors > 0 && contiguousAreas) {
-          const tot = exZero ? Math.max(1, run.activeCount) : nSensors;
-          for (let a = 0; a < nAreas; a++) {
-            weights[a] = (exZero ? areas[a].activeCount : areas[a].count) / tot;
+        if (selIndices.length === 1) {
+          weights[selIndices[0]] = 1.0;
+        } else if (selIndices.length > 1) {
+          if (st.areaWeight === "sensors" && nSensors > 0 && contiguousAreas) {
+            let tot = 0;
+            for (const a of selIndices) tot += exZero ? areas[a].activeCount : areas[a].count;
+            tot = Math.max(1, tot);
+            for (const a of selIndices) weights[a] = (exZero ? areas[a].activeCount : areas[a].count) / tot;
+          } else {
+            for (const a of selIndices) weights[a] = 1 / selIndices.length;
           }
-        } else {
-          for (let a = 0; a < nAreas; a++) weights[a] = 1 / nAreas;
         }
 
         if (defaultThresh || !bigOrig) {
           for (let h = 0; h < nHrs; h++) {
             let da = 0, dir = 0, lx = 0, acc = 0, exc = 0, sup = 0, bo = 0;
-            for (let a = 0; a < nAreas; a++) {
+            for (const a of selIndices) {
               const w = weights[a];
               if (w === 0) continue;
               const off = a * nHrs + h;
@@ -3547,15 +3924,16 @@
           const uMax = luxToU16Threshold(st.udiMax);
           const uSda = luxToU16Threshold(st.sdaLux);
 
-          const areaRange = areaIdx >= 0 ? [areas[areaIdx]] : (contiguousAreas ? areas : [{ start: 0, count: nSensors, activeCount: run.activeCount }]);
-          const areaW = areaIdx >= 0 ? [1] : (contiguousAreas ? areaRange.map((_, a) => weights[a]) : [1]);
+          const areaRange = contiguousAreas
+            ? selIndices.map(a => ({ ...areas[a], aIdx: a, w: weights[a] }))
+            : [{ start: 0, count: nSensors, activeCount: run.activeCount, aIdx: 0, w: 1 }];
 
           for (let h = 0; h < nHrs; h++) {
             let fail = 0, sup = 0, acc = 0, exc = 0, da = 0, lx = 0, bo = 0, dir = 0;
-            for (let ai = 0; ai < areaRange.length; ai++) {
-              const w = areaW[ai];
+            for (const ar of areaRange) {
+              const w = ar.w;
               if (w === 0) continue;
-              const { start, count, activeCount } = areaRange[ai];
+              const { start, count, activeCount, aIdx } = ar;
               const aDen = exZero ? Math.max(1, activeCount) : Math.max(1, count);
               let cF = 0, cS = 0, cA = 0, cE = 0, cD = 0, sL = 0;
               for (let s = start; s < start + count; s++) {
@@ -3574,7 +3952,6 @@
               exc += w * (cE / aDen);
               da += w * (cD / aDen);
               lx += w * (sL / aDen);
-              const aIdx = areaIdx >= 0 ? areaIdx : ai;
               bo += w * (run.closedByAreaHour[aIdx][h] ? 0 : 1);
               dir += w * arr6[1][aIdx * nHrs + h];
             }
@@ -3598,10 +3975,14 @@
           sumAcc += hAcc[h];
           sumExc += hExc[h];
           sumLux += hLux[h];
-          if (areaIdx >= 0) {
-            if (run.closedByAreaHour[areaIdx][h]) closedSched++;
-          } else {
+          if (selIndices.length === 1) {
+            if (run.closedByAreaHour[selIndices[0]][h]) closedSched++;
+          } else if (isAll) {
             if (run.closedAnyHour[h]) closedSched++;
+          } else {
+            let anyC = false;
+            for (const a of selIndices) { if (run.closedByAreaHour[a][h]) { anyC = true; break; } }
+            if (anyC) closedSched++;
           }
         }
 
@@ -3623,8 +4004,9 @@
         let sensorAseHrs = new Float32Array(0);
 
         if (bigOrig && nSensors > 0) {
-          const sStart = areaIdx >= 0 && contiguousAreas ? areas[areaIdx].start : 0;
-          const sCount = areaIdx >= 0 && contiguousAreas ? areas[areaIdx].count : nSensors;
+          const sensorRanges = contiguousAreas
+            ? selIndices.map(a => areas[a])
+            : [{ start: 0, count: nSensors, activeCount: run.activeCount }];
           const uSda = luxToU16Threshold(st.sdaLux);
           const u100 = luxToU16Threshold(100);
           const u500 = luxToU16Threshold(500);
@@ -3668,19 +4050,23 @@
             sensorLux[s] = sLx / denom;
           }
 
-          for (let s = sStart; s < sStart + sCount; s++) {
-            if (exZero && !activeMask[s]) excludedSensors++;
-            else usedSensors++;
+          for (const rg of sensorRanges) {
+            for (let s = rg.start; s < rg.start + rg.count; s++) {
+              if (exZero && !activeMask[s]) excludedSensors++;
+              else usedSensors++;
+            }
           }
 
-          if (areaIdx >= 0 || !contiguousAreas || st.areaWeight === "sensors") {
+          if (selIndices.length === 1 || !contiguousAreas || st.areaWeight === "sensors") {
             let passSda = 0, pass100 = 0, pass500 = 0, passAse = 0;
-            for (let s = sStart; s < sStart + sCount; s++) {
-              if (exZero && !activeMask[s]) continue;
-              if (sensorDa[s] >= st.sdaPct) passSda++;
-              if (sensorDa100[s] >= st.sdaPct) pass100++;
-              if (sensorDa500[s] >= st.sdaPct) pass500++;
-              if (sensorAseHrs[s] >= st.aseHrs) passAse++;
+            for (const rg of sensorRanges) {
+              for (let s = rg.start; s < rg.start + rg.count; s++) {
+                if (exZero && !activeMask[s]) continue;
+                if (sensorDa[s] >= st.sdaPct) passSda++;
+                if (sensorDa100[s] >= st.sdaPct) pass100++;
+                if (sensorDa500[s] >= st.sdaPct) pass500++;
+                if (sensorAseHrs[s] >= st.aseHrs) passAse++;
+              }
             }
             const denS = Math.max(1, usedSensors);
             sda = (passSda / denS) * 100;
@@ -3688,7 +4074,7 @@
             sda500 = (pass500 / denS) * 100;
             ase = (passAse / denS) * 100;
           } else {
-            for (let a = 0; a < nAreas; a++) {
+            for (const a of selIndices) {
               const { start, count, activeCount } = areas[a];
               let pS = 0, p100 = 0, p500 = 0, pA = 0;
               for (let s = start; s < start + count; s++) {
@@ -3756,7 +4142,7 @@
               const hi = hmap[hoy];
               if (hi >= 0 && mask[hi]) {
                 f += hFail[hi]; s += hSupp[hi]; a += hAcc[hi]; e += hExc[hi]; lx += hLux[hi]; bo += hBlindsOpen[hi];
-                if (areaIdx >= 0 ? run.closedByAreaHour[areaIdx][hi] : run.closedAnyHour[hi]) closedM++;
+                if (selIndices.length === 1 ? run.closedByAreaHour[selIndices[0]][hi] : (isAll ? run.closedAnyHour[hi] : selIndices.some(a => run.closedByAreaHour[a][hi]))) closedM++;
                 cnt++;
               }
             }
@@ -4009,7 +4395,7 @@
             const y = pad.top + ph * (1 - Math.min(1, v / maxY));
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          ctx.strokeStyle = getRunStrokeColor(item.run);
+          ctx.strokeStyle = item.color || getRunStrokeColor(item.run);
           ctx.lineWidth = 2;
           ctx.stroke();
         }
@@ -4067,25 +4453,29 @@
         for (const item of rows) {
           const da = item.view.sensorDa;
           if (!da || da.length === 0) continue;
-          const areaIdx = areaKey === "all" ? -1 : parseInt(areaKey, 10);
-          const sStart = areaIdx >= 0 && item.run.contiguousAreas && item.run.areas[areaIdx] ? item.run.areas[areaIdx].start : 0;
-          const sCount = areaIdx >= 0 && item.run.contiguousAreas && item.run.areas[areaIdx] ? item.run.areas[areaIdx].count : da.length;
+          const rowKey = item.areaKey != null ? item.areaKey : areaKey;
+          const selRaw = resolveAreaIndices(item.run, rowKey);
+          const ranges = (selRaw && item.run.contiguousAreas && item.run.areas)
+            ? selRaw.map(idx => item.run.areas[idx]).filter(Boolean)
+            : [{ start: 0, count: da.length }];
           const aMask = exZero ? item.run.activeMask : null;
 
           ctx.beginPath();
           for (let bin = 0; bin <= 100; bin += 2) {
             let cnt = 0, den = 0;
-            for (let s = sStart; s < sStart + sCount; s++) {
-              if (aMask && !aMask[s]) continue;
-              den++;
-              if (da[s] >= bin) cnt++;
+            for (const rg of ranges) {
+              for (let s = rg.start; s < rg.start + rg.count; s++) {
+                if (aMask && !aMask[s]) continue;
+                den++;
+                if (da[s] >= bin) cnt++;
+              }
             }
             const pct = (cnt / Math.max(1, den)) * 100;
             const x = pad.left + (bin / 100) * pw;
             const y = pad.top + ph * (1 - pct / 100);
             if (bin === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          ctx.strokeStyle = getRunStrokeColor(item.run);
+          ctx.strokeStyle = item.color || getRunStrokeColor(item.run);
           ctx.lineWidth = 2;
           ctx.stroke();
         }
@@ -4098,7 +4488,7 @@
       // NEW REPORT ILLUSTRATIONS: TRADE-OFF, COMPLIANCE, DURATION, MIGRATION, MONTHLY
       // =========================================================================
       function getTradeMetricValue(run, areaKey, scheduleKey, metricKey) {
-        const ak = areaKey === "all" || parseInt(areaKey, 10) < run.nAreas ? areaKey : "all";
+        const ak = sanitizeAreaKeyForRun(run, areaKey);
         const k = computeViewData(run, ak, scheduleKey).kpis;
         if (metricKey === "sda") return k.sda;
         if (metricKey === "udia") return k.udiA;
@@ -4355,7 +4745,7 @@
         const pw = Math.max(120, w - pad.left - pad.right);
         const ph = Math.max(60, h - pad.top - pad.bottom);
 
-        const baseAreaKey = areaKey === "all" || parseInt(areaKey, 10) < baseRun.nAreas ? areaKey : "all";
+        const baseAreaKey = sanitizeAreaKeyForRun(baseRun, areaKey);
         const baseMonthly = computeViewData(baseRun, baseAreaKey, scheduleKey).monthly;
 
         const cw = pw / 12;
@@ -4943,22 +5333,76 @@
       }
 
       function populateAreaDropdown(selectEl, runList, currentValue) {
-        const maxAreas = runList.reduce((mx, r) => Math.max(mx, r.nAreas || 1), 1);
         const prev = currentValue;
         selectEl.innerHTML = `<option value="all">All Areas</option>`;
-        for (let a = 0; a < maxAreas; a++) {
-          const opt = document.createElement("option");
-          opt.value = String(a);
-          if (runList.length === 1 && runList[0].contiguousAreas && runList[0].areas[a]) {
-            const area = runList[0].areas[a];
-            const cnt = state.settings.excludeZero ? area.activeCount : area.count;
-            opt.textContent = cnt > 0 ? `Area ${a + 1} (${cnt.toLocaleString()} pts)` : `Area ${a + 1}`;
-          } else {
-            opt.textContent = `Area ${a + 1}`;
+        const validVals = new Set(["all"]);
+        const refSpatialRun = runList.find(r => r?.spatial?.areas?.length > 1) || (runList.length === 1 && runList[0]?.spatial?.areas?.length ? runList[0] : null);
+
+        if (refSpatialRun) {
+          const lvls = getSpatialLevels(refSpatialRun);
+          const allLayers = Array.from(new Set(refSpatialRun.spatial.areas.map(a => a.name)))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+          if (lvls.length > 1) {
+            const ogL = document.createElement("optgroup");
+            ogL.label = "Levels";
+            for (const lvl of lvls) {
+              const val = `lvl:${lvl.idx}`;
+              const opt = document.createElement("option");
+              opt.value = val;
+              opt.textContent = lvl.label;
+              ogL.appendChild(opt);
+              validVals.add(val);
+            }
+            selectEl.appendChild(ogL);
           }
-          selectEl.appendChild(opt);
+
+          if (allLayers.length > 1 && allLayers.length < refSpatialRun.spatial.areas.length) {
+            const ogT = document.createElement("optgroup");
+            ogT.label = "Layers / Types";
+            for (const lname of allLayers) {
+              const cnt = refSpatialRun.spatial.areas.filter(a => a.name === lname).length;
+              const val = `type:${lname}`;
+              const opt = document.createElement("option");
+              opt.value = val;
+              opt.textContent = `${lname} (${cnt} units)`;
+              ogT.appendChild(opt);
+              validVals.add(val);
+            }
+            selectEl.appendChild(ogT);
+          }
+
+          for (const lvl of lvls) {
+            const ogU = document.createElement("optgroup");
+            ogU.label = `Units · L${lvl.idx + 1} (z = ${lvl.z.toFixed(2)} m)`;
+            for (const sa of lvl.areas) {
+              const meta = lvl.unitMeta.get(sa.index);
+              const val = String(sa.index);
+              const opt = document.createElement("option");
+              opt.value = val;
+              opt.textContent = meta ? `L${lvl.idx + 1} · ${meta.displayLabel}` : `Area ${sa.index + 1}`;
+              ogU.appendChild(opt);
+              validVals.add(val);
+            }
+            selectEl.appendChild(ogU);
+          }
+        } else {
+          const maxAreas = runList.reduce((mx, r) => Math.max(mx, r.nAreas || 1), 1);
+          for (let a = 0; a < maxAreas; a++) {
+            const opt = document.createElement("option");
+            opt.value = String(a);
+            if (runList.length === 1 && runList[0].contiguousAreas && runList[0].areas[a]) {
+              const area = runList[0].areas[a];
+              const cnt = state.settings.excludeZero ? area.activeCount : area.count;
+              opt.textContent = cnt > 0 ? `Area ${a + 1} (${cnt.toLocaleString()} pts)` : `Area ${a + 1}`;
+            } else {
+              opt.textContent = `Area ${a + 1}`;
+            }
+            selectEl.appendChild(opt);
+            validVals.add(String(a));
+          }
         }
-        selectEl.value = prev === "all" || parseInt(prev, 10) < maxAreas ? prev : "all";
+        selectEl.value = validVals.has(String(prev)) ? String(prev) : "all";
         return selectEl.value;
       }
 
@@ -4972,9 +5416,10 @@
         if (glareDs.cache && glareDs.cache.has(cacheKey)) return glareDs.cache.get(cacheKey);
 
         const nAreas = Math.max(1, glareDs.nAreas || 1);
-        const selAreas = areaKey === "all"
-          ? Array.from({ length: nAreas }, (_, i) => i)
-          : [Math.max(0, Math.min(nAreas - 1, parseInt(areaKey, 10) || 0))];
+        const parsedGIdx = /^\d+$/.test(String(areaKey)) ? parseInt(areaKey, 10) : -1;
+        const selAreas = parsedGIdx >= 0 && parsedGIdx < nAreas
+          ? [parsedGIdx]
+          : Array.from({ length: nAreas }, (_, i) => i);
 
         const limitFrac = Math.max(0.001, Math.min(1, (Number(limitPct) || 5) / 100));
         const cutPer = Math.round(0.34 * 255);
@@ -5963,6 +6408,7 @@
             if (next && next !== item.displayName) {
               item.displayName = next;
               item.customRenamed = true;
+              scheduleSessionSave();
             }
           }
           renderAll();
@@ -6016,6 +6462,7 @@
           chk.addEventListener("click", (e) => {
             e.stopPropagation();
             r.checked = chk.checked;
+            scheduleSessionSave();
             renderAll();
           });
 
@@ -6084,6 +6531,7 @@
             if (editingSidebarId === r.id) return;
             state.activeRunId = r.id;
             if (r.glare) state.activeGlareId = r.glare.id;
+            scheduleSessionSave();
             renderAll();
           });
 
@@ -6134,6 +6582,17 @@
           const acts = document.createElement("div");
           acts.className = "run-actions";
           acts.appendChild(makeRenameButton(g.id));
+          const delG = document.createElement("button");
+          delG.className = "icon-btn";
+          delG.type = "button";
+          delG.title = "Remove glare dataset";
+          delG.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+          delG.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (editingSidebarId === g.id) editingSidebarId = null;
+            removeGlare(g.id);
+          });
+          acts.appendChild(delG);
 
           row.appendChild(spacer);
           row.appendChild(meta);
@@ -6150,8 +6609,30 @@
         $("memoryInfo").textContent = `${state.runs.length} ${state.runs.length === 1 ? "run" : "runs"}${nG ? ` + ${nG} glare` : ""} · ${formatBytes(totalBytes)}`;
       }
 
+      function removeGlare(id) {
+        const target = state.glareDatasets.find(g => g.id === id);
+        if (target) {
+          if (target.glareFileName) idbDeleteFile(target.glareFileName);
+          if (target.hourlyFileName) idbDeleteFile(target.hourlyFileName);
+          if (target.fileName) idbDeleteFile(target.fileName);
+        }
+        state.glareDatasets = state.glareDatasets.filter(g => g.id !== id);
+        if (state.activeGlareId === id) state.activeGlareId = state.glareDatasets[0]?.id || null;
+        if (state.selectedGlareSensor && state.selectedGlareSensor.glareId === id) state.selectedGlareSensor = null;
+        syncGlarePairings();
+        scheduleSessionSave();
+        renderAll();
+      }
+
       function removeRun(id) {
+        const target = state.runs.find(r => r.id === id);
+        if (target) {
+          if (target.fileName) idbDeleteFile(target.fileName);
+          if (target.spatialFileName && target.spatialFileName !== target.fileName) idbDeleteFile(target.spatialFileName);
+        }
         state.runs = state.runs.filter(r => r.id !== id);
+        state.fpCustomTiles = state.fpCustomTiles.filter(t => t.runId !== id);
+        state.cmpItems = state.cmpItems.filter(c => c.runId !== id);
         if (state.activeRunId === id) state.activeRunId = state.runs[0]?.id || null;
         if (state.cmpRefId === id) state.cmpRefId = state.runs[0]?.id || null;
         if (state.fpRefId === id) state.fpRefId = state.runs[0]?.id || null;
@@ -6159,6 +6640,7 @@
         if (state.carpetRefId === id) state.carpetRefId = state.runs[0]?.id || null;
         if (state.selectedDaylightSensor && state.selectedDaylightSensor.runId === id) state.selectedDaylightSensor = null;
         syncGlarePairings();
+        scheduleSessionSave();
         renderAll();
       }
 
@@ -6331,22 +6813,25 @@
         }
       }
 
-      function renderUdiBalanceChart({ ctx, w, h, rows, baseRun, hoverIdx }) {
+      function renderUdiBalanceChart({ ctx, w, h, rows, baseRun, baseRowId = null, hoverIdx }) {
         const T = getThemePalette();
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = T.cardBg;
         ctx.fillRect(0, 0, w, h);
         if (!rows || !rows.length) return null;
 
-        const pad = { top: 14, right: 112, bottom: 38, left: 218 };
+        const pad = { top: 14, right: 112, bottom: 38, left: 230 };
         const pw = Math.max(120, w - pad.left - pad.right);
         const rowStep = 36;
         const barH = 22;
 
         const geomRows = [];
         for (let i = 0; i < rows.length; i++) {
-          const { run, k } = rows[i];
-          const isBase = baseRun && run.id === baseRun.id;
+          const item = rows[i];
+          const { run, k } = item;
+          const itemId = item.rowId || run.id;
+          const isBase = baseRowId ? (itemId === baseRowId) : Boolean(baseRun && run.id === baseRun.id);
+          const fullLabel = item.label || run.displayName;
           const ry = pad.top + i * rowStep;
           const isHover = hoverIdx === i;
 
@@ -6355,18 +6840,18 @@
             ctx.fillRect(4, ry - 3, w - 8, rowStep - 4);
           }
 
-          // Swatch + truncated run name
-          const swCol = getRunStrokeColor(run);
+          // Swatch + truncated run/unit label
+          const swCol = item.color || getRunStrokeColor(run);
           ctx.fillStyle = swCol;
           ctx.fillRect(8, ry + 11, 9, 9);
 
-          let label = run.displayName;
+          let label = fullLabel;
           const maxLblW = pad.left - (isBase ? 72 : 28);
           ctx.font = `${isHover ? "600 " : "500 "}12.5px "Segoe UI", sans-serif`;
           while (label.length > 4 && ctx.measureText(label + "...").width > maxLblW) {
             label = label.slice(0, -1);
           }
-          if (label !== run.displayName) label += "...";
+          if (label !== fullLabel) label += "...";
 
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
@@ -6421,7 +6906,7 @@
           ctx.font = '600 12px "Cascadia Mono", Consolas, monospace';
           ctx.fillText(`${k.udiA.toFixed(1)}% UDIa`, w - 8, ry + 15);
 
-          geomRows.push({ i, ry, rowStep, by, barH, run, k, segRects });
+          geomRows.push({ i, ry, rowStep, by, barH, run, label: fullLabel, k, segRects });
         }
 
         // Bottom Legend
@@ -6583,34 +7068,7 @@
         ctx.fill();
       }
 
-      function getSpatialLevels(run) {
-        if (!run || !run.spatial || !run.spatial.areas.length) return [];
-        const sorted = [...run.spatial.areas].sort((a, b) => a.medianZ - b.medianZ);
-        const groups = [];
-        for (const sa of sorted) {
-          let g = groups.find(item => Math.abs(item.z - sa.medianZ) <= 0.65);
-          if (!g) {
-            g = { idx: groups.length, z: sa.medianZ, areas: [] };
-            groups.push(g);
-          }
-          g.areas.push(sa);
-          g.z = g.areas.reduce((s, x) => s + x.medianZ, 0) / g.areas.length;
-        }
-        const cuts = run.spatial.planCuts || [];
-        for (let i = 0; i < groups.length; i++) {
-          const g = groups[i];
-          const names = g.areas.map(a => `Area ${a.name}`).join(" + ");
-          g.label = `Level ${i + 1} · z = ${g.z.toFixed(2)} m (${names})`;
-          g.shortLabel = `z = ${g.z.toFixed(2)} m (${names})`;
-          let bestCut = null, bestDz = 1.6;
-          for (const cut of cuts) {
-            const dz = Math.abs(cut.z - g.z);
-            if (dz < bestDz) { bestDz = dz; bestCut = cut; }
-          }
-          g.planCut = bestCut;
-        }
-        return groups;
-      }
+      // getSpatialLevels() is defined in the shared spatial/area section above.
 
       function computeFloorplanMetricSpec(metric, dayIdx, hourIdx) {
         const st = state.settings;
@@ -6714,7 +7172,8 @@
         let basePts = null, baseBins = null, baseCell = 0.5;
         if (mode === "diff" && baseRun && baseRun.spatial && baseRun.id !== run.id) {
           const baseLevels = getSpatialLevels(baseRun);
-          let matchLevel = baseLevels.find(l => Math.abs(l.z - level.z) <= 0.7) || baseLevels[level.idx];
+          const matchTol = Math.max(0.7, Number(state.levelTolerance) || 0.5);
+          let matchLevel = baseLevels.find(l => Math.abs(l.z - level.z) <= matchTol) || baseLevels[level.idx];
           if (matchLevel) {
             basePts = [];
             for (const bsa of matchLevel.areas) {
@@ -6737,6 +7196,8 @@
         for (const sa of level.areas) {
           const h = sa.spacingH || 0.35;
           if (h > maxH) maxH = h;
+          const uMeta = level.unitMeta?.get(sa.index);
+          const unitTag = uMeta ? uMeta.shortTag : `Area ${sa.name}`;
           const { vals, udiBands, aseVals } = extractAreaSpatialBundle(run, sa, metric, dayIdx, hourIdx);
           for (let i = 0; i < sa.nPts; i++) {
             const x = sa.coords[i * 3];
@@ -6766,8 +7227,8 @@
             if (x < minX) minX = x; if (x > maxX) maxX = x;
             if (y < minY) minY = y; if (y > maxY) maxY = y;
             pts.push({
-              x, y, z, v: val, raw: vals[i], aseV: aseVals ? aseVals[i] : 0, h, areaName: sa.name,
-              sensorIdx: sa.start + i, areaIdx: sa.idx,
+              x, y, z, v: val, raw: vals[i], aseV: aseVals ? aseVals[i] : 0, h, areaName: sa.name, unitTag,
+              sensorIdx: sa.start + i, areaIdx: sa.index,
               f: udiBands ? udiBands.failA[i] : 0,
               s: udiBands ? udiBands.suppA[i] : 0,
               a: udiBands ? udiBands.accA[i] : 0,
@@ -6776,11 +7237,11 @@
           }
         }
 
-        // Expand slightly to encompass close CAD walls without letting site outlines shrink view
+        // Expand slightly to encompass close CAD walls without letting neighboring buildings shrink view
         const padW = Math.max(maxH * 2.2, 0.7);
         const sMinX = minX - padW, sMaxX = maxX + padW, sMinY = minY - padW, sMaxY = maxY + padW;
         let bMinX = sMinX, bMaxX = sMaxX, bMinY = sMinY, bMaxY = sMaxY;
-        const limitExpand = Math.max((maxX - minX) * 0.25, 2.5);
+        const limitExpand = Math.min(2.5, Math.max(maxH * 4, Math.min(2.0, (maxX - minX) * 0.14 + 0.6)));
         if (level.planCut) {
           for (const layer of level.planCut.layers) {
             for (const poly of layer.polylines) {
@@ -6936,7 +7397,7 @@
         return totalW;
       }
 
-      function renderSpatialSubpanel({ ctx, box, run, level, levelData, spec, isDiff, maxAbsDiff, paletteName, showWalls, showSensors, showBadge = true, showTitle = true, T }) {
+      function renderSpatialSubpanel({ ctx, box, run, level, levelData, spec, isDiff, maxAbsDiff, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", showBadge = true, showTitle = true, T }) {
         const { pts, maxH, bounds } = levelData;
         if (!pts.length) return null;
 
@@ -6966,6 +7427,12 @@
           bins.get(key).push(i);
         }
 
+        // Clip spatial drawing to subpanel bounds so zoomed units/tiles never bleed CAD walls
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(box.x + 2, box.y + innerPad.top, Math.max(10, box.w - 4), Math.max(10, box.h - innerPad.top - innerPad.bottom));
+        ctx.clip();
+
         if (!isDiff && spec.renderStyle === "udi_glyphs") {
           // Pure vector/canvas concentric nested UDI frames sized linearly by cumulative hour fraction
           const pal = getFloorplanPalette(paletteName);
@@ -6994,8 +7461,8 @@
           }
         } else if (typeof document !== "undefined") {
           // Smooth IDW field for continuous gradients & sDA/ASE iso-contours using selected palette
-          const rw = Math.max(60, Math.min(540, Math.round(drawW)));
-          const rh = Math.max(40, Math.min(400, Math.round(drawH)));
+          const rw = Math.max(60, Math.min(720, Math.round(drawW)));
+          const rh = Math.max(40, Math.min(540, Math.round(drawH)));
           const off = document.createElement("canvas");
           off.width = rw;
           off.height = rh;
@@ -7078,24 +7545,37 @@
           }
         }
 
-        // Vector Sensor dots
+        // Vector Sensor dots (auto-scales smoothly with pixel density to prevent black-out on dense plans, or manual override)
         if (showSensors) {
           const isUdiGlyph = !isDiff && spec.renderStyle === "udi_glyphs";
-          const dotR = isUdiGlyph
-            ? Math.max(0.55, Math.min(1.15, maxH * scale * 0.068))
-            : Math.max(0.75, Math.min(1.75, maxH * scale * 0.085));
-          ctx.fillStyle = isDiff
-            ? (T.isLight ? "rgba(23,23,23,0.45)" : "rgba(255,255,255,0.45)")
-            : (isUdiGlyph ? "rgba(12,14,18,0.85)" : "rgba(10,12,18,0.72)");
-          for (let i = 0; i < pts.length; i++) {
-            ctx.beginPath();
-            ctx.arc(w2sX(pts[i].x), w2sY(pts[i].y), dotR, 0, Math.PI * 2);
-            ctx.fill();
+          const cellPx = maxH * scale;
+          const manualR = (sensorSize !== "auto" && Number(sensorSize) > 0) ? Number(sensorSize) : null;
+          let dotR = 0;
+          let dotAlpha = 0;
+          if (manualR !== null) {
+            dotR = manualR;
+            dotAlpha = isDiff ? 0.5 : (isUdiGlyph ? 0.85 : 0.72);
+          } else if (cellPx >= 2.6) {
+            dotR = Math.min(isUdiGlyph ? 1.15 : 1.75, cellPx * (isUdiGlyph ? 0.068 : 0.085));
+            const fade = Math.max(0, Math.min(1, (cellPx - 2.6) / 4.4));
+            const maxAlpha = isDiff ? 0.45 : (isUdiGlyph ? 0.82 : 0.68);
+            dotAlpha = 0.16 + fade * (maxAlpha - 0.16);
+          }
+          if (dotR > 0.08 && dotAlpha > 0.02) {
+            ctx.fillStyle = isDiff
+              ? (T.isLight ? `rgba(23,23,23,${dotAlpha.toFixed(2)})` : `rgba(255,255,255,${dotAlpha.toFixed(2)})`)
+              : `rgba(10,12,18,${dotAlpha.toFixed(2)})`;
+            for (let i = 0; i < pts.length; i++) {
+              ctx.beginPath();
+              ctx.arc(w2sX(pts[i].x), w2sY(pts[i].y), dotR, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
 
         // Vector CAD Plan Cuts from .csr (Walls, Windows, etc.)
         if (showWalls && level.planCut) {
+          const wallScale = Math.max(0.55, Math.min(1.0, scale / 14));
           for (const layer of level.planCut.layers) {
             const lname = layer.name.toLowerCase();
             const isWin = lname.includes("window") || lname.includes("glaz");
@@ -7103,9 +7583,8 @@
             ctx.strokeStyle = isWin
               ? (T.isLight ? "#0284c7" : "#38bdf8")
               : (isWall ? (T.isLight ? "#111111" : "#f4f4f6") : T.textMuted);
-            ctx.lineWidth = isWall ? 1.4 : (isWin ? 1.15 : 0.85);
+            ctx.lineWidth = (isWall ? 1.4 : (isWin ? 1.15 : 0.85)) * wallScale;
             for (const poly of layer.polylines) {
-              // Skip stray far points outside reasonable clip box
               let anyIn = false;
               for (let k = 0; k < poly.length; k += 2) {
                 if (poly[k] >= bounds.minX - 2 && poly[k] <= bounds.maxX + 2 && poly[k + 1] >= bounds.minY - 2 && poly[k + 1] <= bounds.maxY + 2) {
@@ -7123,14 +7602,36 @@
           }
         }
 
+        // Optional clean unit centroid labels (haloed monospace tag)
+        if (showLabels && level.areas && level.areas.length) {
+          const tagSize = Math.max(8.5, Math.min(11.5, scale * 0.45 + 6.5));
+          ctx.font = `700 ${tagSize.toFixed(1)}px "Cascadia Mono", Consolas, monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (const sa of level.areas) {
+            const uMeta = level.unitMeta?.get(sa.index);
+            const tag = uMeta ? uMeta.compactTag : sa.name;
+            const lx = w2sX(sa.cx || 0), ly = w2sY(sa.cy || 0);
+            const tw = ctx.measureText(tag).width + 6;
+            const th = tagSize + 4;
+            ctx.fillStyle = "rgba(255,255,255,0.84)";
+            ctx.fillRect(lx - tw / 2, ly - th / 2, tw, th);
+            ctx.strokeStyle = "rgba(23,23,23,0.35)";
+            ctx.lineWidth = 0.7;
+            ctx.strokeRect(lx - tw / 2, ly - th / 2, tw, th);
+            ctx.fillStyle = "#111111";
+            ctx.fillText(tag, lx, ly + 0.5);
+          }
+        }
+
         // Overlay 8-azimuth Glare Roses if global Glare integration is enabled and paired
         if (state.glareEnabled && run.glare && !isDiff && typeof drawGlareRosesForLevel === "function") {
           drawGlareRosesForLevel({ ctx, glareDs: run.glare, levelZ: level.z, w2sX, w2sY, scale, compact: true, T });
         }
 
-        // Highlight clicked sensor when inspecting Selected Run in Floorplan view
+        // Highlight clicked sensor when inspecting Selected Run / Custom View
         const selD = state.selectedDaylightSensor;
-        if (!isDiff && selD && selD.runId === run.id && state.fpMode === "levels") {
+        if (!isDiff && selD && selD.runId === run.id && (state.fpMode === "levels" || state.fpMode === "custom")) {
           const hitPt = pts.find(pt => pt.sensorIdx === selD.sensorIdx);
           if (hitPt) {
             const hx = w2sX(hitPt.x), hy = w2sY(hitPt.y);
@@ -7153,6 +7654,8 @@
             ctx.restore();
           }
         }
+
+        ctx.restore();
 
         // Subpanel Title & Prominent Clean Metric Readout (no box/background fill)
         if (showTitle) {
@@ -7450,21 +7953,74 @@
         }
       }
 
-      function computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, w, measureCtx }) {
+      function resolveCustomTiles(tiles, runs, primaryRun) {
+        const spatialRuns = (runs || []).filter(r => r?.spatial?.areas?.length);
+        const resolved = [];
+        const usedRunIds = new Set();
+        for (const t of (tiles || [])) {
+          const run = spatialRuns.find(r => r.id === t.runId) || primaryRun || spatialRuns[0];
+          if (!run) continue;
+          const lvls = getSpatialLevels(run);
+          if (!lvls.length) continue;
+          const lIdx = t.levelIdx === "all" ? -1 : parseInt(t.levelIdx, 10);
+          let lvl = (lIdx >= 0 && lIdx < lvls.length) ? lvls[lIdx] : lvls[0];
+          const filtered = filterLevelAreas(lvl, t.layer || "all", t.unit || "all") || lvl;
+          usedRunIds.add(run.id);
+          resolved.push({ tile: t, run, level: filtered });
+        }
+        const multiRun = usedRunIds.size > 1;
+        for (const item of resolved) {
+          item.title = multiRun ? `${item.run.displayName} · ${item.level.shortLabel}` : item.level.label;
+        }
+        return resolved;
+      }
+
+      function getFilteredLevelsForRun(run, levelKey, layerKey = "all", unitKey = "all") {
+        const levels = getSpatialLevels(run);
+        const selLevelIdx = levelKey === "all" ? -1 : parseInt(levelKey, 10);
+        const baseLevels = selLevelIdx >= 0 && selLevelIdx < levels.length ? [levels[selLevelIdx]] : levels;
+        if ((!layerKey || layerKey === "all") && (!unitKey || unitKey === "all")) return baseLevels;
+        const out = [];
+        for (const lvl of baseLevels) {
+          const f = filterLevelAreas(lvl, layerKey, unitKey);
+          if (f) out.push(f);
+        }
+        return out.length ? out : baseLevels;
+      }
+
+      function computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, w, measureCtx }) {
         const spatialRuns = (runs || []).filter(r => r.spatial && r.spatial.areas && r.spatial.areas.length);
         const primaryRun = (activeRun && activeRun.spatial) ? activeRun : spatialRuns[0];
         const areaW = Math.max(100, w - 16);
         const selLevelIdx = levelKey === "all" ? -1 : parseInt(levelKey, 10);
 
         if (!primaryRun) {
-          return { spatialRuns, primaryRun: null, fpHeight: 540, variantSpec: null, topSpec: null };
+          return { spatialRuns, primaryRun: null, fpHeight: 540, variantSpec: null, topSpec: null, customSpec: null };
+        }
+
+        if (mode === "custom") {
+          const resolvedTiles = resolveCustomTiles(customTiles, spatialRuns, primaryRun);
+          const n = Math.max(1, resolvedTiles.length);
+          const cols = n <= 1 ? 1 : (n === 2 || n === 4 ? 2 : 3);
+          const rowsN = Math.ceil(n / cols);
+          const fpHeight = rowsN === 1 ? 520 : Math.min(1600, 96 + rowsN * 340);
+          return {
+            spatialRuns,
+            primaryRun,
+            fpHeight,
+            variantSpec: null,
+            topSpec: null,
+            customSpec: { resolvedTiles, cols, rowsN }
+          };
         }
 
         if (mode === "variants") {
           const runsToPlot = spatialRuns;
           const runsN = Math.max(1, runsToPlot.length);
-          const allLevelsSelected = selLevelIdx < 0;
-          const maxLvls = allLevelsSelected ? Math.max(1, ...runsToPlot.map(r => getSpatialLevels(r).length)) : 1;
+          const allLevelsSelected = selLevelIdx < 0 && (!unitKey || unitKey === "all");
+          const maxLvls = allLevelsSelected
+            ? Math.max(1, ...runsToPlot.map(r => getFilteredLevelsForRun(r, levelKey, layerKey, unitKey).length))
+            : 1;
           const anyHasMats = runsToPlot.some(r => getRunMaterials(r).length > 0);
 
           let maxDrawW0 = 0;
@@ -7477,7 +8033,7 @@
             const baseAw = Math.max(40, baseColW - 12);
             const baseAh = Math.max(40, baseInnerH - 31);
             for (const r of runsToPlot) {
-              for (const lvl of getSpatialLevels(r)) {
+              for (const lvl of getFilteredLevelsForRun(r, levelKey, layerKey, unitKey)) {
                 const { spanX, spanY } = getLevelSpanXY(lvl);
                 const sc = Math.min(baseAw / spanX, baseAh / spanY);
                 maxDrawW0 = Math.max(maxDrawW0, spanX * sc);
@@ -7493,8 +8049,8 @@
             const baseAw = Math.max(40, baseCw - 16);
             const baseAh = Math.max(40, baseCh - 56);
             for (const r of runsToPlot) {
-              const rLvls = getSpatialLevels(r);
-              const lvl = selLevelIdx >= 0 && selLevelIdx < rLvls.length ? rLvls[selLevelIdx] : rLvls[0];
+              const rLvls = getFilteredLevelsForRun(r, levelKey, layerKey, unitKey);
+              const lvl = rLvls[0];
               if (!lvl) continue;
               const { spanX, spanY } = getLevelSpanXY(lvl);
               const sc = Math.min(baseAw / spanX, baseAh / spanY);
@@ -7512,7 +8068,8 @@
               primaryRun,
               fpHeight: fallbackH,
               variantSpec: { useRowCards: allLevelsSelected && maxLvls > 1, sideW: 0, planCols: maxLvls, planRows: 1, maxLvls, selLevelIdx, sideLayouts: new Map() },
-              topSpec: null
+              topSpec: null,
+              customSpec: null
             };
           }
 
@@ -7562,13 +8119,13 @@
             primaryRun,
             fpHeight,
             variantSpec: { useRowCards: true, sideW, planCols, planRows, maxLvls, selLevelIdx, sideLayouts },
-            topSpec: null
+            topSpec: null,
+            customSpec: null
           };
         }
 
         // Single Run / Spatial Diff layout (Materials at top under "Level 1")
-        const levels = getSpatialLevels(primaryRun);
-        const activeLevels = selLevelIdx >= 0 && selLevelIdx < levels.length ? [levels[selLevelIdx]] : levels;
+        const activeLevels = getFilteredLevelsForRun(primaryRun, levelKey, layerKey, unitKey);
         const cols = activeLevels.length > 1 ? 2 : 1;
         const rowsN = Math.ceil(activeLevels.length / cols);
         const maxLvls = activeLevels.length;
@@ -7588,18 +8145,19 @@
           primaryRun,
           fpHeight: baseFpH + extraH,
           variantSpec: null,
-          topSpec: { activeLevels, cols, rowsN, topLayout, hasTopMats, lvlHdrH, topMatH }
+          topSpec: { activeLevels, cols, rowsN, topLayout, hasTopMats, lvlHdrH, topMatH },
+          customSpec: null
         };
       }
 
-      function renderFloorplanGraphic({ ctx, w, h, runs, activeRun, baseRun, mode, levelKey, metric, paletteName, showWalls, showSensors, dayIdx, hourIdx }) {
+      function renderFloorplanGraphic({ ctx, w, h, runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, metric, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", dayIdx, hourIdx }) {
         const T = getThemePalette();
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = T.plotBg;
         ctx.fillRect(0, 0, w, h);
 
-        const layoutSpec = computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, w, measureCtx: ctx });
-        const { spatialRuns, primaryRun, variantSpec, topSpec } = layoutSpec;
+        const layoutSpec = computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey, unitKey, customTiles, w, measureCtx: ctx });
+        const { spatialRuns, primaryRun, variantSpec, topSpec, customSpec } = layoutSpec;
 
         if (!primaryRun) {
           ctx.fillStyle = T.textMuted;
@@ -7637,7 +8195,9 @@
           ? `${spec.label} · Spatial Difference (${primaryRun.displayName} − ${baseRun.displayName})`
           : (mode === "variants"
             ? `${spec.label} · Small Multiples Comparison`
-            : `${spec.label} · ${primaryRun.displayName}`);
+            : (mode === "custom"
+              ? `${spec.label} · Custom Multi-Tile View`
+              : `${spec.label} · ${primaryRun.displayName}`));
         ctx.fillText(headerTitle, pad.left, 8);
 
         // North indicator (top right)
@@ -7659,7 +8219,50 @@
         const panelsHit = [];
         const groupHdrH = 22;
 
-        if (mode === "variants") {
+        if (mode === "custom") {
+          const { resolvedTiles, cols, rowsN } = customSpec;
+          if (!resolvedTiles.length) {
+            ctx.fillStyle = T.textMuted;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.font = '13px "Segoe UI", sans-serif';
+            ctx.fillText("Add at least one tile above to build a custom comparison board.", w / 2, h / 2);
+            return { panels: [], spec, isDiff: false, maxAbsDiff: 20, primaryRun, baseRun };
+          }
+          const gBox = { x: pad.left, y: pad.top, w: areaW, h: areaH };
+          const innerX = gBox.x + 4;
+          const innerY = gBox.y + groupHdrH;
+          const innerW = Math.max(80, gBox.w - 8);
+          const innerH = Math.max(80, gBox.h - groupHdrH - 4);
+          const cw = innerW / cols;
+          const ch = innerH / rowsN;
+          const items = [];
+          for (let ti = 0; ti < resolvedTiles.length; ti++) {
+            const rt = resolvedTiles[ti];
+            const lData = collectLevelPointsAndBounds(rt.run, rt.level, null, "levels", metric, dayIdx, hourIdx);
+            const c = ti % cols, rowIdx = Math.floor(ti / cols);
+            const subBox = {
+              x: innerX + c * cw,
+              y: innerY + rowIdx * ch,
+              w: cw,
+              h: ch,
+              title: rt.title,
+              showTitle: true
+            };
+            const item = { run: rt.run, level: rt.level, lData, box: subBox, col: c, row: rowIdx };
+            items.push(item);
+            panels.push(item);
+          }
+          groups.push({
+            run: primaryRun,
+            headerTitle: "Custom Selection",
+            itemUnitLabel: "tiles",
+            gBox,
+            cols,
+            rowsN,
+            items
+          });
+        } else if (mode === "variants") {
           const runsToPlot = spatialRuns;
           const { useRowCards, sideW, planCols, planRows, selLevelIdx, sideLayouts } = variantSpec;
           if (useRowCards) {
@@ -7668,8 +8271,7 @@
             const rowH = areaH / rowsN;
             for (let ri = 0; ri < runsToPlot.length; ri++) {
               const r = runsToPlot[ri];
-              const allLvls = getSpatialLevels(r);
-              const rLvls = selLevelIdx < 0 ? allLvls : (selLevelIdx < allLvls.length ? [allLvls[selLevelIdx]] : [allLvls[0]].filter(Boolean));
+              const rLvls = getFilteredLevelsForRun(r, levelKey, layerKey, unitKey);
               const gBox = {
                 x: pad.left,
                 y: pad.top + ri * rowH + (ri > 0 ? 4 : 0),
@@ -7718,8 +8320,8 @@
             const ch = areaH / rowsN;
             for (let ri = 0; ri < runsToPlot.length; ri++) {
               const r = runsToPlot[ri];
-              const rLvls = getSpatialLevels(r);
-              const lvl = selLevelIdx >= 0 && selLevelIdx < rLvls.length ? rLvls[selLevelIdx] : rLvls[0];
+              const rLvls = getFilteredLevelsForRun(r, levelKey, layerKey, unitKey);
+              const lvl = rLvls[0];
               if (!lvl) continue;
               const c = ri % cols, rowIdx = Math.floor(ri / cols);
               const gBox = {
@@ -7815,7 +8417,8 @@
           ctx.fillStyle = getRunStrokeColor(grp.run);
           ctx.fill();
 
-          const lvlNote = grp.items.length > 1 ? ` · ${grp.items.length} levels` : "";
+          const unitWord = grp.itemUnitLabel || "levels";
+          const lvlNote = grp.items.length > 1 ? ` · ${grp.items.length} ${unitWord}` : "";
           ctx.font = '600 12.5px "Segoe UI", sans-serif';
           ctx.fillStyle = T.textPrimary;
           ctx.textAlign = "left";
@@ -7902,6 +8505,8 @@
               paletteName,
               showWalls,
               showSensors,
+              showLabels,
+              sensorSize,
               showBadge: grp.items.length > 1,
               showTitle: p.box.showTitle !== false,
               T
@@ -8104,12 +8709,21 @@
         const tbody = $("areaTable").querySelector("tbody");
         tbody.innerHTML = "";
         const rows = [];
+        const unitLabelMap = new Map();
+        if (run.spatial?.areas?.length) {
+          for (const lvl of getSpatialLevels(run)) {
+            for (const sa of lvl.areas) {
+              const m = lvl.unitMeta.get(sa.index);
+              unitLabelMap.set(sa.index, m ? `L${lvl.idx + 1} (${lvl.z.toFixed(2)}m) · ${m.shortTag} (Area ${sa.index + 1})` : `Area ${sa.index + 1}`);
+            }
+          }
+        }
         for (let a = 0; a < run.nAreas; a++) {
           const av = computeViewData(run, String(a), state.singleSchedule);
           const pts = run.contiguousAreas && run.areas[a]
             ? (state.settings.excludeZero ? run.areas[a].activeCount : run.areas[a].count).toLocaleString()
             : "—";
-          rows.push({ label: `Area ${a + 1}`, pts, k: av.kpis });
+          rows.push({ label: unitLabelMap.get(a) || `Area ${a + 1}`, pts, k: av.kpis });
         }
         if (run.nAreas > 1) {
           const avAll = computeViewData(run, "all", state.singleSchedule);
@@ -8145,7 +8759,7 @@
         const carpRef = populateRefDropdown($("carpetRefSelect"), state.carpetRefId, false, run.id);
         state.carpetRefId = carpRef ? carpRef.id : null;
         const cView = computeViewData(run, state.carpetArea, "annual");
-        const cRefView = carpRef ? computeViewData(carpRef, parseInt(state.carpetArea, 10) < carpRef.nAreas || state.carpetArea === "all" ? state.carpetArea : "all", "annual") : null;
+        const cRefView = carpRef ? computeViewData(carpRef, sanitizeAreaKeyForRun(carpRef, state.carpetArea), "annual") : null;
         $("carpetSub").textContent = isCarpetDiff && carpRef
           ? `Comparing ${run.displayName} minus ${carpRef.displayName} · hover any cell`
           : "Hover any cell to inspect date, hour, and UDI breakdown";
@@ -8161,52 +8775,235 @@
         return `<span class="delta ${good}">${sign}${d.toFixed(decimals)}${unit}</span>`;
       }
 
+      function ensureDefaultCmpItems() {
+        if (state.cmpItems.length > 0 || state._cmpUnitsTouched) return;
+        const primary = getActiveRun() || state.runs[0];
+        if (!primary) return;
+        const lvls = primary.spatial?.areas?.length ? getSpatialLevels(primary) : [];
+        if (lvls.length >= 2) {
+          // Seed up to 4 levels (or distinct layers on first rich level + top level)
+          const seeded = lvls.slice(0, 4).map((l, idx) => ({
+            id: `c_${Date.now()}_${idx}`,
+            runId: primary.id,
+            levelIdx: String(l.idx),
+            layer: "all",
+            unit: "all"
+          }));
+          state.cmpItems = seeded;
+        } else if (lvls.length === 1 && lvls[0].layers.length > 1) {
+          state.cmpItems = lvls[0].layers.slice(0, 4).map((ln, idx) => ({
+            id: `c_${Date.now()}_${idx}`,
+            runId: primary.id,
+            levelIdx: "0",
+            layer: ln,
+            unit: "all"
+          }));
+        } else {
+          state.cmpItems = [{
+            id: `c_${Date.now()}_0`,
+            runId: primary.id,
+            levelIdx: "all",
+            layer: "all",
+            unit: "all"
+          }];
+        }
+      }
+
+      function describeCompareScope(run, levelIdx, layer, unit, includeRunPrefix) {
+        const prefix = includeRunPrefix ? `${run.displayName} · ` : "";
+        if (run?.spatial?.areas?.length) {
+          const lvls = getSpatialLevels(run);
+          if (unit && unit !== "all") {
+            const uIdx = parseInt(unit, 10);
+            const info = getRunUnitInfo(run, uIdx);
+            if (info) return `${prefix}L${info.levelIdx + 1} (${info.levelZ.toFixed(2)}m) · ${info.shortTag}`;
+            return `${prefix}Area ${uIdx + 1}`;
+          }
+          const lIdx = levelIdx === "all" ? -1 : parseInt(levelIdx, 10);
+          const lvl = lIdx >= 0 && lIdx < lvls.length ? lvls[lIdx] : null;
+          const lvlTxt = lvl ? `L${lvl.idx + 1} (${lvl.z.toFixed(2)}m)` : "All Levels";
+          const layTxt = layer && layer !== "all" ? layer : "All Units";
+          return `${prefix}${lvlTxt} · ${layTxt}`;
+        }
+        const aTxt = unit && unit !== "all" ? `Area ${parseInt(unit, 10) + 1}` : "All Areas";
+        return `${run.displayName} · ${aTxt}`;
+      }
+
+      function buildCompareRows() {
+        const checked = getCheckedRuns();
+        const isUnitsMode = state.cmpMode === "units";
+
+        if (isUnitsMode) {
+          ensureDefaultCmpItems();
+          const primary = getActiveRun() || state.runs[0];
+          const validItems = state.cmpItems.filter(ci => state.runs.some(r => r.id === ci.runId) || primary);
+          const usedRunIds = new Set(validItems.map(ci => (state.runs.find(r => r.id === ci.runId) || primary)?.id).filter(Boolean));
+          const multiRun = usedRunIds.size > 1;
+          const rows = validItems.map((ci, idx) => {
+            const run = state.runs.find(r => r.id === ci.runId) || primary;
+            const rawAk = buildScopeAreaKey(ci.levelIdx, ci.layer, ci.unit);
+            const ak = sanitizeAreaKeyForRun(run, rawAk);
+            const v = computeViewData(run, ak, state.cmpSchedule);
+            const gv = run.glare
+              ? computeGlareViewData(run.glare, ak, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct)
+              : null;
+            return {
+              rowId: ci.id,
+              cmpItem: ci,
+              label: describeCompareScope(run, ci.levelIdx, ci.layer, ci.unit, multiRun),
+              color: RUN_COLORS_LIGHT[idx % RUN_COLORS_LIGHT.length],
+              run,
+              areaKey: ak,
+              view: v,
+              k: v.kpis,
+              gv,
+              gk: gv ? gv.kpis : null
+            };
+          });
+          return { rows, scopeDesc: `${rows.length} selected ${rows.length === 1 ? "item" : "items"}` };
+        }
+
+        const primarySpatial = checked.find(r => r?.spatial?.areas?.length);
+        const rawAk = primarySpatial
+          ? buildScopeAreaKey(state.cmpLevel, state.cmpLayer, state.cmpArea)
+          : state.cmpArea;
+        const rows = checked.map(r => {
+          const ak = sanitizeAreaKeyForRun(r, rawAk);
+          const v = computeViewData(r, ak, state.cmpSchedule);
+          const gv = r.glare
+            ? computeGlareViewData(r.glare, ak, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct)
+            : null;
+          return {
+            rowId: r.id,
+            label: r.displayName,
+            color: getRunStrokeColor(r),
+            run: r,
+            areaKey: ak,
+            view: v,
+            k: v.kpis,
+            gv,
+            gk: gv ? gv.kpis : null
+          };
+        });
+        const scopeDesc = primarySpatial
+          ? describeCompareScope(primarySpatial, state.cmpLevel, state.cmpLayer, state.cmpArea, false)
+          : (state.cmpArea === "all" ? "All Areas" : `Area ${parseInt(state.cmpArea, 10) + 1}`);
+        return { rows, scopeDesc };
+      }
+
+      function renderCmpUnitsBuilder() {
+        const isUnitsMode = state.cmpMode === "units" && state.runs.length > 0;
+        $("cmpUnitsBuilder").classList.toggle("show", isUnitsMode);
+        if (!isUnitsMode) return;
+        ensureDefaultCmpItems();
+        const primary = getActiveRun() || state.runs[0];
+        const rowsEl = $("cmpUnitsRows");
+        rowsEl.innerHTML = "";
+        state.cmpItems.forEach((item, idx) => {
+          rowsEl.appendChild(createScopeBuilderRow({
+            item,
+            tagText: `#${idx + 1}`,
+            swatchColor: RUN_COLORS_LIGHT[idx % RUN_COLORS_LIGHT.length],
+            runsList: state.runs,
+            defaultRun: primary,
+            allowAllLevels: true,
+            onChange: () => { scheduleSessionSave(); renderCompareView(); },
+            onRemove: () => {
+              state.cmpItems = state.cmpItems.filter(x => x.id !== item.id);
+              state._cmpUnitsTouched = true;
+              if (state.cmpRefId === item.id) state.cmpRefId = "";
+              scheduleSessionSave();
+              renderCompareView();
+            }
+          }));
+        });
+      }
+
       function renderCompareView() {
         const checked = getCheckedRuns();
         if (!checked.length) return;
 
-        const baseRun = populateRefDropdown($("cmpRefSelect"), state.cmpRefId, true, null);
-        state.cmpRefId = baseRun ? baseRun.id : "";
+        const isUnitsMode = state.cmpMode === "units";
+        $("btnCmpModeVariants").classList.toggle("active", !isUnitsMode);
+        $("btnCmpModeUnits").classList.toggle("active", isUnitsMode);
 
-        state.cmpArea = populateAreaDropdown($("cmpAreaSelect"), checked, state.cmpArea);
+        // Sync scope filters in Variants mode vs custom builder in Units & Levels mode
+        const primarySpatial = checked.find(r => r?.spatial?.areas?.length);
+        if (isUnitsMode) {
+          $("cmpLevelField").style.display = "none";
+          $("cmpLayerField").style.display = "none";
+          $("cmpAreaSelect").style.display = "none";
+          renderCmpUnitsBuilder();
+        } else if (primarySpatial) {
+          $("cmpUnitsBuilder").classList.remove("show");
+          $("cmpLevelField").style.display = "inline-flex";
+          $("cmpAreaSelect").style.display = "";
+          const synced = populateLevelLayerUnitControls(
+            primarySpatial,
+            state.cmpLevel,
+            state.cmpLayer,
+            state.cmpArea,
+            $("cmpLevelSelect"),
+            $("cmpLayerSelect"),
+            $("cmpAreaSelect"),
+            $("cmpLayerField"),
+            null
+          );
+          state.cmpLevel = synced.levelKey;
+          state.cmpLayer = synced.layerKey;
+          state.cmpArea = synced.unitKey;
+        } else {
+          $("cmpUnitsBuilder").classList.remove("show");
+          $("cmpLevelField").style.display = "none";
+          $("cmpLayerField").style.display = "none";
+          $("cmpAreaSelect").style.display = "";
+          state.cmpArea = populateAreaDropdown($("cmpAreaSelect"), checked, state.cmpArea);
+        }
+
         $("cmpScheduleSelect").value = state.cmpSchedule;
         $("cmpMetricSelect").value = state.cmpOverlayMetric;
 
-        const bk = baseRun
-          ? computeViewData(baseRun, parseInt(state.cmpArea, 10) < baseRun.nAreas || state.cmpArea === "all" ? state.cmpArea : "all", state.cmpSchedule).kpis
-          : null;
-        const hasGlareAny = state.glareDatasets.length > 0;
-        const showGlareCol = state.glareEnabled && checked.some(r => r.glare);
-        const showGlareCompare = state.glareEnabled && hasGlareAny;
-        $("cmpThSdg").style.display = showGlareCol ? "" : "none";
-        const baseGk = showGlareCol && baseRun && baseRun.glare
-          ? computeGlareViewData(baseRun.glare, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < baseRun.glare.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis
-          : null;
+        const { rows, scopeDesc } = buildCompareRows();
 
-        const rows = checked.map(r => {
-          const ak = state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.nAreas ? state.cmpArea : "all";
-          const v = computeViewData(r, ak, state.cmpSchedule);
-          const gv = r.glare
-            ? computeGlareViewData(r.glare, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.glare.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct)
-            : null;
-          return { run: r, view: v, k: v.kpis, gv, gk: gv ? gv.kpis : null };
-        });
+        // Populate Compare vs. dropdown from active rows (works for both Variants and Units/Levels!)
+        const refSel = $("cmpRefSelect");
+        refSel.innerHTML = `<option value="">None (no deltas)</option>`;
+        for (const r of rows) {
+          const opt = document.createElement("option");
+          opt.value = r.rowId;
+          opt.textContent = r.label;
+          refSel.appendChild(opt);
+        }
+        let baseRow = null;
+        if (state.cmpRefId === "") {
+          refSel.value = "";
+        } else {
+          baseRow = rows.find(r => r.rowId === state.cmpRefId) || rows[0] || null;
+          state.cmpRefId = baseRow ? baseRow.rowId : "";
+          refSel.value = state.cmpRefId;
+        }
+
+        const bk = baseRow ? baseRow.k : null;
+        const hasGlareAny = state.glareDatasets.length > 0;
+        const showGlareCol = state.glareEnabled && rows.some(r => r.gv);
+        const showGlareCompare = state.glareEnabled && hasGlareAny && !isUnitsMode;
+        $("cmpThSdg").style.display = showGlareCol ? "" : "none";
+        const baseGk = showGlareCol && baseRow && baseRow.gk ? baseRow.gk : null;
 
         $("cmpGlarePanel").style.display = showGlareCompare ? "block" : "none";
         if (showGlareCompare) {
           const glareItems = rows.map(x => ({
-            label: x.run.displayName,
-            isBase: baseRun && x.run.id === baseRun.id,
+            label: x.label,
+            isBase: Boolean(baseRow && x.rowId === baseRow.rowId),
             gk: x.gk,
             baseGk
           }));
           for (const g of state.glareDatasets) {
             if (!checked.some(r => r.glare && r.glare.id === g.id)) {
-              const gAk = state.cmpArea === "all" || parseInt(state.cmpArea, 10) < g.nAreas ? state.cmpArea : "all";
               glareItems.push({
                 label: `${g.displayName} (Glare standalone)`,
                 isBase: false,
-                gk: computeGlareViewData(g, gAk, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis,
+                gk: computeGlareViewData(g, state.cmpArea, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis,
                 baseGk
               });
             }
@@ -8218,7 +9015,7 @@
         }
 
         const colMap = {
-          name: (x) => x.run.displayName,
+          name: (x) => x.label,
           udia: (x) => x.k.udiA,
           sda: (x) => x.k.sda,
           ase: (x) => x.k.ase,
@@ -8235,28 +9032,27 @@
           return (typeof av === "string" ? av.localeCompare(bv) : av - bv) * state.cmpSortDir;
         });
 
-        $("cmpTableSub").textContent = baseRun
-          ? `Deltas relative to ${baseRun.displayName} · click column headers to sort`
+        $("cmpTableSub").textContent = baseRow
+          ? `Deltas relative to ${baseRow.label} · click column headers to sort`
           : "Click column headers to sort · choose Compare vs. above to compute deltas";
 
         const tbody = $("cmpTable").querySelector("tbody");
         tbody.innerHTML = "";
         for (const item of sortedRows) {
-          const { run, k, gk } = item;
-          const isBase = Boolean(baseRun && run.id === baseRun.id);
+          const { run, k, gk, label, color, rowId, cmpItem } = item;
+          const isBase = Boolean(baseRow && rowId === baseRow.rowId);
           const showDeltas = Boolean(bk && !isBase);
           const tr = document.createElement("tr");
           if (isBase) tr.classList.add("is-baseline");
-          tr.title = run.displayName;
-          const swCol = getRunStrokeColor(run);
+          tr.title = isUnitsMode ? `${label} — click to open in Spatial Floorplan` : label;
           const sdgCell = showGlareCol
             ? `<td class="mono">${gk ? `${gk.sdg.toFixed(1)}%${(!isBase && baseGk) ? formatDelta(gk.sdg, baseGk.sdg, "pp", 1, false) : ""}` : "—"}</td>`
             : "";
           tr.innerHTML = `
             <td>
               <span style="display:inline-flex;align-items:center;gap:8px;max-width:100%;">
-                <span class="run-swatch" style="background:${swCol}"></span>
-                <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(run.displayName)}</span>
+                <span class="run-swatch" style="background:${color}"></span>
+                <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(label)}</span>
                 ${isBase ? `<span class="tag-base" style="margin-left:0;flex-shrink:0;">REF</span>` : ""}
               </span>
             </td>
@@ -8270,21 +9066,32 @@
             <td class="mono">${k.udiE.toFixed(1)}%${showDeltas ? formatDelta(k.udiE, bk.udiE, "pp", 1, false) : ""}</td>
             ${sdgCell}
           `;
-          tr.addEventListener("click", () => { state.activeRunId = run.id; switchTab("single"); });
+          tr.addEventListener("click", () => {
+            state.activeRunId = run.id;
+            if (isUnitsMode && cmpItem && run.spatial?.areas?.length) {
+              state.fpMode = "levels";
+              state.fpLevel = cmpItem.levelIdx || "all";
+              state.fpLayer = cmpItem.layer || "all";
+              state.fpUnit = cmpItem.unit || "all";
+              switchTab("floorplan");
+            } else {
+              switchTab("single");
+            }
+          });
           tbody.appendChild(tr);
         }
 
         const udiH = Math.max(140, 56 + rows.length * 36);
         const cUdi = setupCanvas($("canvasCmpUdiBars"), udiH);
-        lastUdiBarGeom = renderUdiBalanceChart({ ...cUdi, rows, baseRun, hoverIdx: hoverUdiBarIdx });
-        $("cmpUdiSub").textContent = `100% stacked breakdown · ${state.cmpArea === "all" ? "All Areas" : `Area ${parseInt(state.cmpArea, 10) + 1}`} · ${rows.length} variants`;
+        lastUdiBarGeom = renderUdiBalanceChart({ ...cUdi, rows, baseRun: baseRow?.run || null, baseRowId: baseRow?.rowId || null, hoverIdx: hoverUdiBarIdx });
+        $("cmpUdiSub").textContent = `100% stacked breakdown · ${scopeDesc}${isUnitsMode ? "" : ` · ${rows.length} ${rows.length === 1 ? "variant" : "variants"}`}`;
 
         const ovLeg = $("cmpOverlayLegend");
         if (ovLeg) {
           ovLeg.innerHTML = rows.map(item => `
             <span class="legend-item" style="font-size:12px;">
-              <span class="legend-swatch" style="background:${getRunStrokeColor(item.run)}"></span>
-              <span>${escapeHtml(item.run.displayName)}</span>
+              <span class="legend-swatch" style="background:${item.color}"></span>
+              <span>${escapeHtml(item.label)}</span>
             </span>
           `).join("");
         }
@@ -8320,7 +9127,7 @@
         $("repMethodNote").textContent = `${checked.length} variants · ${state.settings.excludeZero ? "Active floor sensors only" : "All grid sensors"} · ${state.settings.areaWeight === "equal" ? "Equal area weight" : "Sensor-count weight"}`;
 
         const rowsFull = checked.map(r => {
-          const ak = state.repArea === "all" || parseInt(state.repArea, 10) < r.nAreas ? state.repArea : "all";
+          const ak = sanitizeAreaKeyForRun(r, state.repArea);
           const v = computeViewData(r, ak, state.repSchedule);
           return { run: r, view: v, k: v.kpis };
         });
@@ -8340,6 +9147,260 @@
         renderMonthlyMatrix({ ...cMon, rows: rowsFull, baseRun: monRef || checked[0], areaKey: state.repArea, scheduleKey: state.repSchedule, metric: state.monthlyMetric });
       }
 
+      function populateLevelLayerUnitControls(run, levelKey, layerKey, unitKey, levelEl, layerEl, unitEl, layerFieldEl, unitFieldEl) {
+        const levels = run?.spatial?.areas?.length ? getSpatialLevels(run) : [];
+        if (levelEl) {
+          levelEl.innerHTML = `<option value="all">All Levels / Floors</option>`;
+          for (const lvl of levels) {
+            const opt = document.createElement("option");
+            opt.value = String(lvl.idx);
+            opt.textContent = lvl.label;
+            levelEl.appendChild(opt);
+          }
+          levelKey = levelKey === "all" || (parseInt(levelKey, 10) >= 0 && parseInt(levelKey, 10) < levels.length) ? String(levelKey) : "all";
+          levelEl.value = levelKey;
+        }
+
+        const selLvlIdx = levelKey === "all" ? -1 : parseInt(levelKey, 10);
+        const scopedLevels = selLvlIdx >= 0 && selLvlIdx < levels.length ? [levels[selLvlIdx]] : levels;
+        const layerCounts = new Map();
+        for (const lvl of scopedLevels) {
+          for (const sa of lvl.areas) layerCounts.set(sa.name, (layerCounts.get(sa.name) || 0) + 1);
+        }
+        const layerNames = Array.from(layerCounts.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        const totalAreasInRun = run?.spatial?.areas?.length || 0;
+        const showLayer = layerNames.length > 1 || (totalAreasInRun > 1 && layerNames.length >= 1);
+
+        if (layerEl) {
+          layerEl.innerHTML = `<option value="all">All Layers (${scopedLevels.reduce((s, l) => s + l.areas.length, 0)})</option>`;
+          for (const lname of layerNames) {
+            const opt = document.createElement("option");
+            opt.value = lname;
+            opt.textContent = `${lname} (${layerCounts.get(lname)})`;
+            layerEl.appendChild(opt);
+          }
+          layerKey = layerKey === "all" || layerCounts.has(layerKey) ? layerKey : "all";
+          layerEl.value = layerKey;
+        }
+        if (layerFieldEl) layerFieldEl.style.display = showLayer ? "inline-flex" : "none";
+
+        const validUnits = new Set(["all"]);
+        if (unitEl) {
+          unitEl.innerHTML = `<option value="all">${layerKey === "all" ? "All Units" : `All in ${layerKey}`}</option>`;
+          for (const lvl of scopedLevels) {
+            const matching = layerKey === "all" ? lvl.areas : lvl.areas.filter(sa => sa.name === layerKey);
+            if (!matching.length) continue;
+            const parent = scopedLevels.length > 1 ? document.createElement("optgroup") : unitEl;
+            if (scopedLevels.length > 1) {
+              parent.label = `Level ${lvl.idx + 1} · z = ${lvl.z.toFixed(2)} m`;
+              unitEl.appendChild(parent);
+            }
+            for (const sa of matching) {
+              const meta = lvl.unitMeta.get(sa.index);
+              const val = String(sa.index);
+              const opt = document.createElement("option");
+              opt.value = val;
+              opt.textContent = meta ? meta.displayLabel : `Area ${sa.index + 1}`;
+              parent.appendChild(opt);
+              validUnits.add(val);
+            }
+          }
+          unitKey = validUnits.has(String(unitKey)) ? String(unitKey) : "all";
+          unitEl.value = unitKey;
+        }
+        if (unitFieldEl) unitFieldEl.style.display = totalAreasInRun > 1 ? "inline-flex" : "none";
+
+        return { levelKey, layerKey, unitKey, levels };
+      }
+
+      function createScopeBuilderRow({ item, tagText, swatchColor, runsList, defaultRun, allowAllLevels = false, onChange, onRemove }) {
+        const row = document.createElement("div");
+        row.className = "fp-builder-row";
+
+        const tag = document.createElement("span");
+        tag.className = "fp-builder-tag";
+        if (swatchColor) {
+          const sw = document.createElement("span");
+          sw.className = "run-swatch";
+          sw.style.background = swatchColor;
+          tag.appendChild(sw);
+        }
+        const tTxt = document.createElement("span");
+        tTxt.textContent = tagText;
+        tag.appendChild(tTxt);
+        row.appendChild(tag);
+
+        const run = runsList.find(r => r.id === item.runId) || defaultRun || runsList[0];
+        if (run) item.runId = run.id;
+
+        if (runsList.length > 1) {
+          const runSel = document.createElement("select");
+          runSel.className = "cs-select";
+          runSel.title = "Simulation variant";
+          for (const r of runsList) {
+            const opt = document.createElement("option");
+            opt.value = r.id;
+            opt.textContent = r.displayName;
+            runSel.appendChild(opt);
+          }
+          runSel.value = item.runId;
+          runSel.addEventListener("change", () => {
+            item.runId = runSel.value;
+            item.levelIdx = allowAllLevels ? "all" : "0";
+            item.layer = "all";
+            item.unit = "all";
+            onChange();
+          });
+          row.appendChild(runSel);
+        }
+
+        const levels = run?.spatial?.areas?.length ? getSpatialLevels(run) : [];
+        if (levels.length) {
+          const lvlSel = document.createElement("select");
+          lvlSel.className = "cs-select";
+          lvlSel.title = "Floor / Level";
+          if (allowAllLevels) {
+            const optAll = document.createElement("option");
+            optAll.value = "all";
+            optAll.textContent = "All Levels";
+            lvlSel.appendChild(optAll);
+          }
+          for (const lvl of levels) {
+            const opt = document.createElement("option");
+            opt.value = String(lvl.idx);
+            opt.textContent = `Level ${lvl.idx + 1} · z = ${lvl.z.toFixed(2)} m (${lvl.areas.length})`;
+            lvlSel.appendChild(opt);
+          }
+          const validLvl = (allowAllLevels && item.levelIdx === "all")
+            || (parseInt(item.levelIdx, 10) >= 0 && parseInt(item.levelIdx, 10) < levels.length);
+          item.levelIdx = validLvl ? String(item.levelIdx) : (allowAllLevels ? "all" : "0");
+          lvlSel.value = item.levelIdx;
+          lvlSel.addEventListener("change", () => {
+            item.levelIdx = lvlSel.value;
+            item.unit = "all";
+            onChange();
+          });
+          row.appendChild(lvlSel);
+
+          const selLvlIdx = item.levelIdx === "all" ? -1 : parseInt(item.levelIdx, 10);
+          const scopedLvls = selLvlIdx >= 0 && selLvlIdx < levels.length ? [levels[selLvlIdx]] : levels;
+          const layerCounts = new Map();
+          for (const l of scopedLvls) for (const sa of l.areas) layerCounts.set(sa.name, (layerCounts.get(sa.name) || 0) + 1);
+          const layerNames = Array.from(layerCounts.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+          const laySel = document.createElement("select");
+          laySel.className = "cs-select";
+          laySel.title = "Layer / Type";
+          laySel.innerHTML = `<option value="all">All Layers</option>`;
+          for (const ln of layerNames) {
+            const opt = document.createElement("option");
+            opt.value = ln;
+            opt.textContent = `${ln} (${layerCounts.get(ln)})`;
+            laySel.appendChild(opt);
+          }
+          item.layer = item.layer === "all" || layerCounts.has(item.layer) ? item.layer : "all";
+          laySel.value = item.layer;
+          laySel.addEventListener("change", () => {
+            item.layer = laySel.value;
+            item.unit = "all";
+            onChange();
+          });
+          row.appendChild(laySel);
+
+          const unitSel = document.createElement("select");
+          unitSel.className = "cs-select";
+          unitSel.title = "Specific unit";
+          unitSel.innerHTML = `<option value="all">${item.layer === "all" ? "All Units" : `All ${item.layer}`}</option>`;
+          const validUnits = new Set(["all"]);
+          for (const l of scopedLvls) {
+            const matching = item.layer === "all" ? l.areas : l.areas.filter(sa => sa.name === item.layer);
+            for (const sa of matching) {
+              const m = l.unitMeta.get(sa.index);
+              const val = String(sa.index);
+              const opt = document.createElement("option");
+              opt.value = val;
+              opt.textContent = scopedLvls.length > 1
+                ? `L${l.idx + 1} · ${m ? m.displayLabel : `Area ${sa.index + 1}`}`
+                : (m ? m.displayLabel : `Area ${sa.index + 1}`);
+              unitSel.appendChild(opt);
+              validUnits.add(val);
+            }
+          }
+          item.unit = validUnits.has(String(item.unit)) ? String(item.unit) : "all";
+          unitSel.value = item.unit;
+          unitSel.addEventListener("change", () => {
+            item.unit = unitSel.value;
+            onChange();
+          });
+          row.appendChild(unitSel);
+        } else if (run && run.nAreas > 1) {
+          const areaSel = document.createElement("select");
+          areaSel.className = "cs-select";
+          areaSel.innerHTML = `<option value="all">All Areas</option>`;
+          for (let a = 0; a < run.nAreas; a++) {
+            const opt = document.createElement("option");
+            opt.value = String(a);
+            opt.textContent = `Area ${a + 1}`;
+            areaSel.appendChild(opt);
+          }
+          item.unit = item.unit === "all" || parseInt(item.unit, 10) < run.nAreas ? String(item.unit) : "all";
+          areaSel.value = item.unit;
+          areaSel.addEventListener("change", () => { item.unit = areaSel.value; onChange(); });
+          row.appendChild(areaSel);
+        }
+
+        const rmBtn = document.createElement("button");
+        rmBtn.className = "icon-btn";
+        rmBtn.type = "button";
+        rmBtn.title = "Remove";
+        rmBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+        rmBtn.addEventListener("click", onRemove);
+        row.appendChild(rmBtn);
+
+        return row;
+      }
+
+      function ensureDefaultCustomTiles(primaryRun) {
+        if (!primaryRun?.spatial?.areas?.length || state.fpCustomTiles.length > 0 || state._fpCustomTouched) return;
+        const lvls = getSpatialLevels(primaryRun);
+        if (!lvls.length) return;
+        // Prefer the first level with multiple layers (e.g. Level 2 z=0.91m) and the top level
+        const firstRich = lvls.find(l => l.layers.length > 1) || lvls[0];
+        const lastLvl = lvls[lvls.length - 1];
+        const firstLayer = firstRich.layers[0] || "all";
+        const secondLayer = lastLvl.layers[lastLvl.layers.length - 1] || "all";
+        state.fpCustomTiles = [
+          { id: `t_${Date.now()}_1`, runId: primaryRun.id, levelIdx: String(firstRich.idx), layer: firstLayer, unit: "all" },
+          { id: `t_${Date.now()}_2`, runId: primaryRun.id, levelIdx: String(lastLvl.idx), layer: secondLayer, unit: "all" }
+        ];
+      }
+
+      function renderFpCustomBuilder(spatialRuns, primary) {
+        const box = $("fpCustomBuilder");
+        const isCustom = state.fpMode === "custom" && Boolean(primary);
+        box.classList.toggle("show", isCustom);
+        if (!isCustom) return;
+        ensureDefaultCustomTiles(primary);
+        const rowsEl = $("fpCustomRows");
+        rowsEl.innerHTML = "";
+        state.fpCustomTiles.forEach((tile, i) => {
+          rowsEl.appendChild(createScopeBuilderRow({
+            item: tile,
+            tagText: `Tile ${i + 1}`,
+            runsList: spatialRuns,
+            defaultRun: primary,
+            allowAllLevels: false,
+            onChange: () => { scheduleSessionSave(); renderFloorplanView(); },
+            onRemove: () => {
+              state.fpCustomTiles = state.fpCustomTiles.filter(x => x.id !== tile.id);
+              state._fpCustomTouched = true;
+              scheduleSessionSave();
+              renderFloorplanView();
+            }
+          }));
+        });
+      }
+
       function renderFloorplanView() {
         const runs = state.runs;
         const checked = getCheckedRuns();
@@ -8350,29 +9411,43 @@
         $("fpModeSelect").value = state.fpMode;
         $("fpMetricSelect").value = state.fpMetric;
         $("fpPaletteSelect").value = state.fpPalette;
+        $("fpLevelTolInput").value = state.levelTolerance;
         $("btnFpWalls").classList.toggle("active", state.fpShowWalls);
+        $("btnFpLabels").classList.toggle("active", state.fpShowLabels);
         $("btnFpSensors").classList.toggle("active", state.fpShowSensors);
+
+        const isAutoDot = state.fpSensorSize === "auto";
+        $("fpSensorSizeField").style.opacity = state.fpShowSensors ? "1" : "0.45";
+        $("fpSensorSizeSlider").value = isAutoDot ? 0.8 : Number(state.fpSensorSize);
+        $("fpSensorSizeLabel").textContent = isAutoDot ? "Auto" : `${Number(state.fpSensorSize).toFixed(2)}px`;
+        $("btnFpSensorAuto").style.opacity = isAutoDot ? "0.45" : "1";
 
         $("fpRefField").style.display = state.fpMode === "diff" ? "inline-flex" : "none";
         const fpRefRun = populateRefDropdown($("fpRefSelect"), state.fpRefId, false, primary?.id || null);
         state.fpRefId = fpRefRun ? fpRefRun.id : null;
 
-        const lvlSel = $("fpLevelSelect");
-        const prevLvl = state.fpLevel;
-        lvlSel.innerHTML = `<option value="all">All Levels / Floors</option>`;
-        if (primary) {
-          const levels = getSpatialLevels(primary);
-          for (const lvl of levels) {
-            const opt = document.createElement("option");
-            opt.value = String(lvl.idx);
-            opt.textContent = lvl.label;
-            lvlSel.appendChild(opt);
-          }
-          lvlSel.value = prevLvl === "all" || parseInt(prevLvl, 10) < levels.length ? prevLvl : "all";
+        const isCustom = state.fpMode === "custom";
+        $("fpLevelField").style.display = isCustom ? "none" : "inline-flex";
+        if (isCustom) {
+          $("fpLayerField").style.display = "none";
+          $("fpUnitField").style.display = "none";
         } else {
-          lvlSel.value = "all";
+          const synced = populateLevelLayerUnitControls(
+            primary,
+            state.fpLevel,
+            state.fpLayer,
+            state.fpUnit,
+            $("fpLevelSelect"),
+            $("fpLayerSelect"),
+            $("fpUnitSelect"),
+            $("fpLayerField"),
+            $("fpUnitField")
+          );
+          state.fpLevel = synced.levelKey;
+          state.fpLayer = synced.layerKey;
+          state.fpUnit = synced.unitKey;
         }
-        state.fpLevel = lvlSel.value;
+        renderFpCustomBuilder(spatialRuns, primary);
 
         const showScrub = state.fpMetric === "hourly";
         $("fpScrubber").classList.toggle("show", showScrub);
@@ -8401,10 +9476,13 @@
           baseRun: fpRefRun,
           mode: state.fpMode,
           levelKey: state.fpLevel,
+          layerKey: state.fpLayer,
+          unitKey: state.fpUnit,
+          customTiles: state.fpCustomTiles,
           w: fpMeasureW,
           measureCtx: fpMeasureCtx
         });
-        fpCanvas.style.cursor = state.fpMode === "levels" ? "pointer" : "default";
+        fpCanvas.style.cursor = (state.fpMode === "levels" || state.fpMode === "custom") ? "pointer" : "default";
         const cFp = setupCanvas(fpCanvas, fpHeight);
         lastFloorplanGeom = renderFloorplanGraphic({
           ...cFp,
@@ -8413,10 +9491,15 @@
           baseRun: fpRefRun,
           mode: state.fpMode,
           levelKey: state.fpLevel,
+          layerKey: state.fpLayer,
+          unitKey: state.fpUnit,
+          customTiles: state.fpCustomTiles,
           metric: state.fpMetric,
           paletteName: state.fpPalette,
           showWalls: state.fpShowWalls,
           showSensors: state.fpShowSensors,
+          showLabels: state.fpShowLabels,
+          sensorSize: state.fpSensorSize,
           dayIdx: state.fpDay,
           hourIdx: state.fpHour
         });
@@ -8425,13 +9508,15 @@
           const lvls = getSpatialLevels(primary);
           const avgH = primary.spatial.areas.reduce((s, a) => s + a.spacingH, 0) / Math.max(1, primary.spatial.areas.length);
           const nCurves = (primary.spatial.planCuts || []).reduce((s, c) => s + c.layers.reduce((ls, l) => ls + l.polylines.length, 0), 0);
-          $("fpGeomMeta").textContent = `${lvls.length} ${lvls.length === 1 ? "level" : "levels"} · ${primary.nSensors.toLocaleString()} sensors · auto spacing ${avgH.toFixed(2)} m · ${nCurves} CAD plan-cut polylines`;
+          $("fpGeomMeta").textContent = `${lvls.length} ${lvls.length === 1 ? "level" : "levels"} (Z-tol ±${Number(state.levelTolerance).toFixed(2)} m) · ${primary.spatial.areas.length} units · ${primary.nSensors.toLocaleString()} sensors · spacing ${avgH.toFixed(2)} m · ${nCurves} CAD polylines`;
         } else {
-          $("fpGeomMeta").textContent = "No non-hourly .csr file loaded yet — drop e.g. V3.3 Internal window in 2,1m height.csr to render spatial floorplans.";
+          $("fpGeomMeta").textContent = "No non-hourly .csr file loaded yet — drop e.g. Daylight.csr to render spatial floorplans.";
         }
         $("fpLegendNote").textContent = state.fpMode === "levels"
-          ? "Hover canvas to inspect · Click any sensor to open its 365×24 Carpet Map below (click again to unselect)"
-          : "Hover canvas to inspect (X, Y, Z) coordinates · Switch View to 'Selected Run' to click sensors";
+          ? "Hover to inspect · Click sensor for 365×24 Carpet · Shift+Click unit to isolate"
+          : (state.fpMode === "custom"
+            ? "Hover any tile to inspect · Click sensor for 365×24 Carpet · Export as 3× PNG or vector SVG"
+            : "Hover canvas to inspect (X, Y, Z) coordinates · Switch View to 'Selected Run' or 'Custom View' to click sensors");
 
         renderDaylightPointCarpetSection(primary);
       }
@@ -8441,14 +9526,15 @@
       function renderDaylightPointCarpetSection(primaryRun) {
         const card = $("fpPointCarpetCard");
         const sel = state.selectedDaylightSensor;
-        if (state.fpMode !== "levels" || !sel || !primaryRun || sel.runId !== primaryRun.id) {
+        const targetRun = sel ? state.runs.find(r => r.id === sel.runId) : null;
+        if ((state.fpMode !== "levels" && state.fpMode !== "custom") || !sel || !targetRun) {
           card.style.display = "none";
           return;
         }
         card.style.display = "block";
         $("fpPointMetricSelect").value = state.fpPointCarpetMode;
-        $("fpPointTitle").textContent = `Sensor #${sel.sensorIdx} · Area ${sel.areaName} — 365×24 Carpet`;
-        const hasHr = Boolean(primaryRun.bigOrig && primaryRun.hmap);
+        $("fpPointTitle").textContent = `Sensor #${sel.sensorIdx} · ${sel.unitTag || `Area ${sel.areaName}`} — 365×24 Carpet`;
+        const hasHr = Boolean(targetRun.bigOrig && targetRun.hmap);
         $("fpPointNoHourly").style.display = hasHr ? "none" : "block";
         $("fpPointChartWrap").style.display = hasHr ? "block" : "none";
 
@@ -8458,7 +9544,7 @@
           return;
         }
 
-        const view = computeViewData(primaryRun, "all", "annual");
+        const view = computeViewData(targetRun, "all", "annual");
         const s = sel.sensorIdx;
         const da = view.sensorDa?.[s] ?? 0;
         const udia = view.sensorUdia?.[s] ?? 0;
@@ -8467,7 +9553,7 @@
         $("fpPointMeta").textContent = `Coords (${sel.x.toFixed(2)}, ${sel.y.toFixed(2)}, ${sel.z.toFixed(2)} m) · UDIa ${udia.toFixed(1)}% · DA ${da.toFixed(1)}% · ASE ${Math.round(aseH)}h · Mean ${Math.round(avgLx)} lux`;
 
         const cPc = setupCanvas($("canvasFpPointCarpet"), 220);
-        lastFpPointCarpetGeom = renderDaylightPointCarpet({ ...cPc, run: primaryRun, sensorIdx: s, mode: state.fpPointCarpetMode });
+        lastFpPointCarpetGeom = renderDaylightPointCarpet({ ...cPc, run: targetRun, sensorIdx: s, mode: state.fpPointCarpetMode });
       }
 
       let lastGlarePlanGeom = null, lastGlareCarpetGeom = null;
@@ -8719,13 +9805,14 @@
         const cmpGlItemsCnt = checked.length + state.glareDatasets.filter(g => !checked.some(r => r.glare?.id === g.id)).length;
         const gSel = gDs && state.selectedGlareSensor && state.selectedGlareSensor.glareId === gDs.id ? state.selectedGlareSensor : null;
         const ptSuffix = gSel ? `_pt${gSel.origPtIdx}` : "";
+        const udiCnt = state.cmpMode === "units" ? Math.max(1, state.cmpItems.length) : checked.length;
         const canvasMap = {
           kpis: ["kpiGrid", `${rName}_kpi_summary`, 1060, 224],
           floorplan: ["canvasFloorplan", `${rName}_floorplan_${state.fpMetric}`, null, fpLiveH],
           fpPointCarpet: ["canvasFpPointCarpet", `${rName}_sensor_carpet`, null, 220],
           tod: ["canvasTod", `${rName}_time_of_day`],
           doy: ["canvasDoy", `${rName}_day_of_year`],
-          udiBalance: ["canvasCmpUdiBars", "compare_udi_balance", 960, Math.max(140, 56 + checked.length * 36)],
+          udiBalance: ["canvasCmpUdiBars", "compare_udi_balance", 960, Math.max(140, 56 + udiCnt * 36)],
           cmpGlare: ["canvasCmpGlare", "compare_glare_summary", 960, Math.max(145, 76 + cmpGlItemsCnt * 32)],
           cmpTod: ["canvasCmpTod", "compare_time_of_day"],
           cmpDoy: ["canvasCmpDoy", "compare_day_of_year"],
@@ -8750,7 +9837,11 @@
           const spatialRuns = checked.filter(r => r.spatial && r.spatial.areas && r.spatial.areas.length);
           const fpRuns = state.fpMode === "variants" && spatialRuns.length ? spatialRuns : state.runs;
           const mCtx = fpCanvasEl?.getContext ? fpCanvasEl.getContext("2d") : null;
-          h = computeFloorplanLayoutSpec({ runs: fpRuns, activeRun: run, baseRun: fpRefRun, mode: state.fpMode, levelKey: state.fpLevel, w, measureCtx: mCtx }).fpHeight;
+          h = computeFloorplanLayoutSpec({
+            runs: fpRuns, activeRun: run, baseRun: fpRefRun, mode: state.fpMode,
+            levelKey: state.fpLevel, layerKey: state.fpLayer, unitKey: state.fpUnit, customTiles: state.fpCustomTiles,
+            w, measureCtx: mCtx
+          }).fpHeight;
         }
 
         const drawToCtx = (ctx) => {
@@ -8767,30 +9858,31 @@
               baseRun: fpRefRun,
               mode: state.fpMode,
               levelKey: state.fpLevel,
+              layerKey: state.fpLayer,
+              unitKey: state.fpUnit,
+              customTiles: state.fpCustomTiles,
               metric: state.fpMetric,
               paletteName: state.fpPalette,
               showWalls: state.fpShowWalls,
               showSensors: state.fpShowSensors,
+              showLabels: state.fpShowLabels,
+              sensorSize: state.fpSensorSize,
               dayIdx: state.fpDay,
               hourIdx: state.fpHour
             });
           } else if (chartKey === "fpPointCarpet" && state.selectedDaylightSensor) {
             renderDaylightPointCarpet({ ctx, w, h, run, sensorIdx: state.selectedDaylightSensor.sensorIdx, mode: state.fpPointCarpetMode });
           } else if (chartKey === "udiBalance") {
-            const cmpRefRun = state.cmpRefId === "" ? null : resolveRefRun(state.cmpRefId);
-            const rows = checked.map(r => {
-              const ak = state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.nAreas ? state.cmpArea : "all";
-              const v = computeViewData(r, ak, state.cmpSchedule);
-              return { run: r, view: v, k: v.kpis };
-            });
-            renderUdiBalanceChart({ ctx, w, h, rows, baseRun: cmpRefRun, hoverIdx: null });
+            const { rows } = buildCompareRows();
+            const baseRow = state.cmpRefId === "" ? null : (rows.find(r => r.rowId === state.cmpRefId) || rows[0] || null);
+            renderUdiBalanceChart({ ctx, w, h, rows, baseRun: baseRow?.run || null, baseRowId: baseRow?.rowId || null, hoverIdx: null });
           } else if (chartKey === "cmpGlare") {
             const cmpRefRun = state.cmpRefId === "" ? null : resolveRefRun(state.cmpRefId);
-            const baseGk = cmpRefRun?.glare ? computeGlareViewData(cmpRefRun.glare, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < cmpRefRun.glare.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis : null;
+            const baseGk = cmpRefRun?.glare ? computeGlareViewData(cmpRefRun.glare, state.cmpArea, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis : null;
             const glareItems = checked.map(r => ({
               label: r.displayName,
               isBase: cmpRefRun && r.id === cmpRefRun.id,
-              gk: r.glare ? computeGlareViewData(r.glare, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.glare.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis : null,
+              gk: r.glare ? computeGlareViewData(r.glare, state.cmpArea, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis : null,
               baseGk
             }));
             for (const g of state.glareDatasets) {
@@ -8798,7 +9890,7 @@
                 glareItems.push({
                   label: `${g.displayName} (Glare standalone)`,
                   isBase: false,
-                  gk: computeGlareViewData(g, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < g.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis,
+                  gk: computeGlareViewData(g, state.cmpArea, state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis,
                   baseGk
                 });
               }
@@ -8808,11 +9900,7 @@
             const v = computeViewData(run, state.singleArea, state.singleSchedule);
             renderStackedChart({ ctx, w, h, data: chartKey === "tod" ? v.tod : v.doy, xMode: chartKey, metricMode: state.singleMetric, hoverIdx: null });
           } else if (chartKey === "cmpTod" || chartKey === "cmpDoy" || chartKey === "cmpCdf") {
-            const rows = checked.map(r => {
-              const ak = state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.nAreas ? state.cmpArea : "all";
-              const gv = r.glare ? computeGlareViewData(r.glare, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.glare.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct) : null;
-              return { run: r, view: computeViewData(r, ak, state.cmpSchedule), gv };
-            });
+            const { rows } = buildCompareRows();
             if (chartKey === "cmpCdf") renderCdfChart({ ctx, w, h, rows, areaKey: state.cmpArea });
             else renderOverlayChart({ ctx, w, h, rows, xMode: chartKey === "cmpTod" ? "tod" : "doy", metric: state.cmpOverlayMetric, hoverIdx: null });
           } else if (chartKey === "tradeoff" || chartKey === "compliance" || chartKey === "monthly") {
@@ -8935,7 +10023,7 @@
           const rowsHtml = geom.rows.map(item => {
             const v = geom.extract(item, idx);
             const fmt = state.cmpOverlayMetric === "lux" ? Math.round(v) : v.toFixed(1);
-            return `<div class="tt-row"><span class="tt-label"><span class="tt-dot" style="background:${getRunStrokeColor(item.run)}"></span>${escapeHtml(item.run.displayName)}</span><span class="mono">${fmt}${unit}</span></div>`;
+            return `<div class="tt-row"><span class="tt-label"><span class="tt-dot" style="background:${item.color || getRunStrokeColor(item.run)}"></span>${escapeHtml(item.label || item.run.displayName)}</span><span class="mono">${fmt}${unit}</span></div>`;
           }).join("");
           showTooltip(e.clientX, e.clientY, `<div class="tt-head mono">${title}</div>${rowsHtml}`);
           renderCompareView();
@@ -9026,9 +10114,9 @@
           return;
         }
         if (hoverUdiBarIdx !== hit.i) { hoverUdiBarIdx = hit.i; renderCompareView(); }
-        const { run, k } = hit;
+        const { run, label, k } = hit;
         showTooltip(e.clientX, e.clientY, `
-          <div class="tt-head">${escapeHtml(run.displayName)}</div>
+          <div class="tt-head">${escapeHtml(label || run.displayName)}</div>
           <div class="tt-row"><span class="tt-label"><span class="tt-dot" style="background:${UDI_COLORS.exc}"></span>Excessive</span><span class="mono">${k.udiE.toFixed(1)}%</span></div>
           <div class="tt-row"><span class="tt-label"><span class="tt-dot" style="background:${UDI_COLORS.acc}"></span>Acceptable (UDIa)</span><span class="mono">${k.udiA.toFixed(1)}%</span></div>
           <div class="tt-row"><span class="tt-label"><span class="tt-dot" style="background:${UDI_COLORS.supp}"></span>Supplemental</span><span class="mono">${k.udiS.toFixed(1)}%</span></div>
@@ -9087,7 +10175,7 @@
           `;
         }
         showTooltip(e.clientX, e.clientY, `
-          <div class="tt-head">${escapeHtml(panel.run.displayName)} · Area ${escapeHtml(best.areaName)}</div>
+          <div class="tt-head">${escapeHtml(panel.run.displayName)} · ${escapeHtml(best.unitTag || `Area ${best.areaName}`)} (Area ${best.areaIdx + 1})</div>
           ${(panel.spec.renderStyle === "udi_glyphs" || panel.spec.renderStyle === "binary_sda_ase") && !panel.isDiff ? extraRows : `<div class="tt-row"><span class="tt-label">${escapeHtml(panel.spec.label)}</span><span class="mono">${valStr}</span></div>${extraRows}`}
           ${panel.isDiff ? `<div class="tt-row"><span class="tt-label">Target value</span><span class="mono">${best.raw.toFixed(panel.spec.decimals)}${panel.spec.unit}</span></div>` : ""}
           <div class="tt-row"><span class="tt-label">Coords (X, Y, Z)</span><span class="mono">${best.x.toFixed(2)}, ${best.y.toFixed(2)}, ${best.z.toFixed(2)} m</span></div>
@@ -9095,9 +10183,9 @@
       });
       $("canvasFloorplan").addEventListener("mouseleave", hideTooltip);
 
-      // Clickable sensor inspection on Spatial Floorplan (ONLY active when on Selected Run; click again or outside to unselect)
+      // Clickable sensor inspection on Spatial Floorplan (and Shift+Click unit to isolate)
       $("canvasFloorplan").addEventListener("click", (e) => {
-        if (state.fpMode !== "levels") return;
+        if (state.fpMode !== "levels" && state.fpMode !== "custom") return;
         const g = lastFloorplanGeom;
         if (!g || !g.panels.length) return;
         const rect = $("canvasFloorplan").getBoundingClientRect();
@@ -9124,6 +10212,14 @@
           if (state.selectedDaylightSensor) { state.selectedDaylightSensor = null; renderFloorplanView(); }
           return;
         }
+        if (e.shiftKey && state.fpMode === "levels") {
+          state.fpLevel = String(panel.level.idx);
+          state.fpLayer = best.areaName;
+          state.fpUnit = String(best.areaIdx);
+          scheduleSessionSave();
+          renderFloorplanView();
+          return;
+        }
         const cur = state.selectedDaylightSensor;
         if (cur && cur.runId === panel.run.id && cur.sensorIdx === best.sensorIdx) {
           state.selectedDaylightSensor = null;
@@ -9133,7 +10229,8 @@
             areaIdx: best.areaIdx,
             sensorIdx: best.sensorIdx,
             x: best.x, y: best.y, z: best.z,
-            areaName: best.areaName
+            areaName: best.areaName,
+            unitTag: best.unitTag
           };
         }
         renderFloorplanView();
@@ -9277,14 +10374,13 @@
       });
 
       $("btnExportCmpCsv").addEventListener("click", () => {
-        const checked = getCheckedRuns();
-        if (!checked.length) return;
-        const lines = ["Variant,Area,Schedule,ExcludeZeroLux,avg_UDIa_pct,sDA_pct,ASE_pct,avg_lux,blinds_open_pct,Failing_pct,Supplemental_pct,Excessive_pct,sDG_pct"];
-        for (const r of checked) {
-          const ak = state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.nAreas ? state.cmpArea : "all";
-          const k = computeViewData(r, ak, state.cmpSchedule).kpis;
-          const sdgVal = r.glare ? computeGlareViewData(r.glare, state.cmpArea === "all" || parseInt(state.cmpArea, 10) < r.glare.nAreas ? state.cmpArea : "all", state.cmpSchedule, state.glareDgpThr, state.glareLimitPct).kpis.sdg.toFixed(2) : "";
-          lines.push(`"${r.displayName.replace(/"/g, '""')}",${ak},${state.cmpSchedule},${state.settings.excludeZero},${k.udiA.toFixed(2)},${k.sda.toFixed(2)},${k.ase.toFixed(2)},${k.avgLux.toFixed(1)},${k.blindsOpen.toFixed(2)},${k.udiF.toFixed(2)},${k.udiS.toFixed(2)},${k.udiE.toFixed(2)},${sdgVal}`);
+        const { rows } = buildCompareRows();
+        if (!rows.length) return;
+        const lines = ["Item,Area,Schedule,ExcludeZeroLux,avg_UDIa_pct,sDA_pct,ASE_pct,avg_lux,blinds_open_pct,Failing_pct,Supplemental_pct,Excessive_pct,sDG_pct"];
+        for (const item of rows) {
+          const { label, areaKey, k, gk } = item;
+          const sdgVal = gk ? gk.sdg.toFixed(2) : "";
+          lines.push(`"${label.replace(/"/g, '""')}","${String(areaKey).replace(/"/g, '""')}",${state.cmpSchedule},${state.settings.excludeZero},${k.udiA.toFixed(2)},${k.sda.toFixed(2)},${k.ase.toFixed(2)},${k.avgLux.toFixed(1)},${k.blindsOpen.toFixed(2)},${k.udiF.toFixed(2)},${k.udiS.toFixed(2)},${k.udiE.toFixed(2)},${sdgVal}`);
         }
         triggerDownload("climatestudio_comparison.csv", new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
       });
@@ -9525,6 +10621,331 @@
         return existing;
       }
 
+      // =========================================================================
+      // LOCAL SESSION PERSISTENCE (IndexedDB + localStorage, explicit removal only)
+      // =========================================================================
+      const IDB_NAME = "ClimateStudioExplorerDB";
+      const IDB_VER = 1;
+      const LS_SESSION_KEY = "cs_explorer_session_v1";
+      const MAX_PERSIST_FILE_BYTES = 250 * 1024 * 1024;
+      let idbPromise = null;
+      let saveSessionTimer = null;
+      let isRestoringSession = false;
+      const persistedFileKeys = new Set();
+
+      function updateStorageStatus(msg) {
+        const el = $("storageStatus");
+        if (!el) return;
+        if (msg) { el.textContent = msg; return; }
+        const n = persistedFileKeys.size;
+        el.textContent = n > 0 ? `Saved (${n})` : "Local session";
+      }
+
+      function openExplorerDb() {
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise((resolve) => {
+          if (typeof indexedDB === "undefined") { resolve(null); return; }
+          try {
+            const req = indexedDB.open(IDB_NAME, IDB_VER);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains("files")) db.createObjectStore("files", { keyPath: "key" });
+              if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        });
+        return idbPromise;
+      }
+
+      async function idbPutFile(fileName, data, isBinary) {
+        const size = isBinary ? data.byteLength : data.length;
+        if (size > MAX_PERSIST_FILE_BYTES) return { ok: false, reason: "too-large" };
+        const db = await openExplorerDb();
+        if (!db) return { ok: false, reason: "unavailable" };
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction("files", "readwrite");
+            tx.objectStore("files").put({ key: fileName, fileName, isBinary, data, size, savedAt: Date.now() });
+            tx.oncomplete = () => {
+              persistedFileKeys.add(fileName);
+              updateStorageStatus();
+              resolve({ ok: true });
+            };
+            tx.onerror = () => resolve({ ok: false, reason: tx.error?.name || "error" });
+          } catch (e) {
+            resolve({ ok: false, reason: e?.name || "error" });
+          }
+        });
+      }
+
+      async function idbDeleteFile(fileName) {
+        persistedFileKeys.delete(fileName);
+        updateStorageStatus();
+        const db = await openExplorerDb();
+        if (!db) return;
+        try {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").delete(fileName);
+        } catch {}
+      }
+
+      async function idbClearAllFiles() {
+        persistedFileKeys.clear();
+        updateStorageStatus();
+        const db = await openExplorerDb();
+        if (!db) return;
+        try {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").clear();
+        } catch {}
+      }
+
+      async function idbGetAllFiles() {
+        const db = await openExplorerDb();
+        if (!db) return [];
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction("files", "readonly");
+            const req = tx.objectStore("files").getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          } catch {
+            resolve([]);
+          }
+        });
+      }
+
+      function getRunStableKey(run) {
+        if (!run) return null;
+        return run.guidHex || run.spatialFileName || run.fileName || null;
+      }
+
+      function serializeSessionState() {
+        const runKeyById = new Map();
+        const runsMeta = {};
+        for (const r of state.runs) {
+          const rk = getRunStableKey(r);
+          if (!rk) continue;
+          runKeyById.set(r.id, rk);
+          runsMeta[rk] = { displayName: r.displayName, customRenamed: Boolean(r.customRenamed), checked: r.checked !== false };
+        }
+        const glareMeta = {};
+        for (const g of state.glareDatasets) {
+          const gk = g.guidHex || g.glareFileName || g.fileName;
+          if (gk) glareMeta[gk] = { displayName: g.displayName, customRenamed: Boolean(g.customRenamed) };
+        }
+        return {
+          v: 1,
+          activeTab: state.activeTab,
+          activeRunKey: runKeyById.get(state.activeRunId) || null,
+          levelTolerance: state.levelTolerance,
+          fpMode: state.fpMode,
+          fpLevel: state.fpLevel,
+          fpLayer: state.fpLayer,
+          fpUnit: state.fpUnit,
+          fpMetric: state.fpMetric,
+          fpPalette: state.fpPalette,
+          fpShowWalls: state.fpShowWalls,
+          fpShowLabels: state.fpShowLabels,
+          fpShowSensors: state.fpShowSensors,
+          fpSensorSize: state.fpSensorSize,
+          fpDay: state.fpDay,
+          fpHour: state.fpHour,
+          fpCustomTiles: state.fpCustomTiles.map(t => ({
+            id: t.id, runKey: runKeyById.get(t.runId) || null, levelIdx: t.levelIdx, layer: t.layer, unit: t.unit
+          })),
+          cmpMode: state.cmpMode,
+          cmpLevel: state.cmpLevel,
+          cmpLayer: state.cmpLayer,
+          cmpArea: state.cmpArea,
+          cmpSchedule: state.cmpSchedule,
+          cmpOverlayMetric: state.cmpOverlayMetric,
+          cmpSortCol: state.cmpSortCol,
+          cmpSortDir: state.cmpSortDir,
+          cmpItems: state.cmpItems.map(c => ({
+            id: c.id, runKey: runKeyById.get(c.runId) || null, levelIdx: c.levelIdx, layer: c.layer, unit: c.unit
+          })),
+          singleMetric: state.singleMetric,
+          singleArea: state.singleArea,
+          singleSchedule: state.singleSchedule,
+          repArea: state.repArea,
+          repSchedule: state.repSchedule,
+          glareEnabled: state.glareEnabled,
+          glareDgpThr: state.glareDgpThr,
+          glareLimitPct: state.glareLimitPct,
+          settings: { ...state.settings },
+          runsMeta,
+          glareMeta
+        };
+      }
+
+      async function saveSessionNow() {
+        if (isRestoringSession) return;
+        const payload = serializeSessionState();
+        try { localStorage.setItem(LS_SESSION_KEY, JSON.stringify(payload)); } catch {}
+        const db = await openExplorerDb();
+        if (db) {
+          try {
+            const tx = db.transaction("meta", "readwrite");
+            tx.objectStore("meta").put({ key: "session", value: payload });
+          } catch {}
+        }
+      }
+
+      function scheduleSessionSave() {
+        if (isRestoringSession) return;
+        clearTimeout(saveSessionTimer);
+        saveSessionTimer = setTimeout(() => { saveSessionNow(); }, 180);
+      }
+
+      async function loadSavedSessionMeta() {
+        const db = await openExplorerDb();
+        if (db) {
+          const fromIdb = await new Promise((resolve) => {
+            try {
+              const tx = db.transaction("meta", "readonly");
+              const req = tx.objectStore("meta").get("session");
+              req.onsuccess = () => resolve(req.result?.value || null);
+              req.onerror = () => resolve(null);
+            } catch { resolve(null); }
+          });
+          if (fromIdb) return fromIdb;
+        }
+        try {
+          const raw = localStorage.getItem(LS_SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function syncSettingsInputsFromState() {
+        $("areaWeightSelect").value = state.settings.areaWeight;
+        $("chkExcludeZero").checked = Boolean(state.settings.excludeZero);
+        $("inpUdiLow").value = state.settings.udiLow;
+        $("inpUdiMin").value = state.settings.udiMin;
+        $("inpUdiMax").value = state.settings.udiMax;
+        $("inpSdaLux").value = state.settings.sdaLux;
+        $("inpSdaPct").value = state.settings.sdaPct;
+        $("inpAseLux").value = state.settings.aseLux;
+        $("inpAseHrs").value = state.settings.aseHrs;
+        $("fpLevelTolInput").value = state.levelTolerance;
+      }
+
+      async function restoreLocalSession() {
+        isRestoringSession = true;
+        try {
+          const meta = await loadSavedSessionMeta();
+          if (meta && meta.v === 1) {
+            if (meta.settings) state.settings = { ...DEFAULT_SETTINGS, ...meta.settings };
+            if (Number.isFinite(Number(meta.levelTolerance))) state.levelTolerance = Math.max(0, Math.min(10, Number(meta.levelTolerance)));
+            if (meta.fpMode) state.fpMode = meta.fpMode;
+            if (meta.fpLevel != null) state.fpLevel = String(meta.fpLevel);
+            if (meta.fpLayer != null) state.fpLayer = String(meta.fpLayer);
+            if (meta.fpUnit != null) state.fpUnit = String(meta.fpUnit);
+            if (meta.fpMetric) state.fpMetric = meta.fpMetric;
+            if (meta.fpPalette) state.fpPalette = meta.fpPalette;
+            if (typeof meta.fpShowWalls === "boolean") state.fpShowWalls = meta.fpShowWalls;
+            if (typeof meta.fpShowLabels === "boolean") state.fpShowLabels = meta.fpShowLabels;
+            if (typeof meta.fpShowSensors === "boolean") state.fpShowSensors = meta.fpShowSensors;
+            if (meta.fpSensorSize === "auto" || Number(meta.fpSensorSize) > 0) state.fpSensorSize = meta.fpSensorSize;
+            if (Number.isFinite(Number(meta.fpDay))) state.fpDay = Number(meta.fpDay);
+            if (Number.isFinite(Number(meta.fpHour))) state.fpHour = Number(meta.fpHour);
+            if (meta.cmpMode === "variants" || meta.cmpMode === "units") state.cmpMode = meta.cmpMode;
+            if (meta.cmpLevel != null) state.cmpLevel = String(meta.cmpLevel);
+            if (meta.cmpLayer != null) state.cmpLayer = String(meta.cmpLayer);
+            if (meta.cmpArea != null) state.cmpArea = String(meta.cmpArea);
+            if (meta.cmpSchedule) state.cmpSchedule = meta.cmpSchedule;
+            if (meta.cmpOverlayMetric) state.cmpOverlayMetric = meta.cmpOverlayMetric;
+            if (meta.cmpSortCol) state.cmpSortCol = meta.cmpSortCol;
+            if (meta.cmpSortDir === 1 || meta.cmpSortDir === -1) state.cmpSortDir = meta.cmpSortDir;
+            if (meta.singleMetric) state.singleMetric = meta.singleMetric;
+            if (meta.singleArea != null) state.singleArea = String(meta.singleArea);
+            if (meta.singleSchedule) state.singleSchedule = meta.singleSchedule;
+            if (meta.repArea != null) state.repArea = String(meta.repArea);
+            if (meta.repSchedule) state.repSchedule = meta.repSchedule;
+            if (typeof meta.glareEnabled === "boolean") state.glareEnabled = meta.glareEnabled;
+            if (Number.isFinite(Number(meta.glareDgpThr))) state.glareDgpThr = Number(meta.glareDgpThr);
+            if (Number.isFinite(Number(meta.glareLimitPct))) state.glareLimitPct = Number(meta.glareLimitPct);
+            syncSettingsInputsFromState();
+          }
+
+          const savedFiles = await idbGetAllFiles();
+          if (savedFiles.length) {
+            updateStorageStatus(`Restoring ${savedFiles.length}...`);
+            savedFiles.sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0) || a.fileName.localeCompare(b.fileName, undefined, { numeric: true }));
+            for (const rec of savedFiles) {
+              persistedFileKeys.add(rec.fileName);
+              try {
+                const parsed = rec.isBinary
+                  ? parseCsrBuffer(rec.data, rec.fileName)
+                  : parseCsvText(rec.data, rec.fileName);
+                if (parsed.kind === "csr-scene-ignored") continue;
+                if (parsed.kind === "csr-glare" || parsed.kind === "csr-glare-hourly") {
+                  const g = mergeOrPushGlare(parsed);
+                  if (!state.activeGlareId) state.activeGlareId = g.id;
+                } else {
+                  const r = mergeOrPushRun(parsed);
+                  if (!state.activeRunId) state.activeRunId = r.id;
+                }
+              } catch {}
+            }
+            syncGlarePairings();
+
+            // Re-apply saved run names, checked state, active run, custom tiles & compare items
+            if (meta) {
+              const idByKey = new Map();
+              for (const r of state.runs) {
+                const rk = getRunStableKey(r);
+                if (rk) idByKey.set(rk, r.id);
+                const rm = (rk && meta.runsMeta?.[rk]) || meta.runsMeta?.[r.fileName] || meta.runsMeta?.[r.spatialFileName];
+                if (rm) {
+                  if (rm.customRenamed && rm.displayName) { r.displayName = rm.displayName; r.customRenamed = true; }
+                  if (typeof rm.checked === "boolean") r.checked = rm.checked;
+                }
+              }
+              for (const g of state.glareDatasets) {
+                const gk = g.guidHex || g.glareFileName || g.fileName;
+                const gm = gk && meta.glareMeta?.[gk];
+                if (gm && gm.customRenamed && gm.displayName) { g.displayName = gm.displayName; g.customRenamed = true; }
+              }
+              if (meta.activeRunKey && idByKey.has(meta.activeRunKey)) {
+                state.activeRunId = idByKey.get(meta.activeRunKey);
+              }
+              if (Array.isArray(meta.fpCustomTiles)) {
+                state.fpCustomTiles = meta.fpCustomTiles.map(t => ({
+                  id: t.id || `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  runId: (t.runKey && idByKey.get(t.runKey)) || state.activeRunId || state.runs[0]?.id || null,
+                  levelIdx: t.levelIdx ?? "0",
+                  layer: t.layer || "all",
+                  unit: t.unit || "all"
+                })).filter(t => t.runId);
+              }
+              if (Array.isArray(meta.cmpItems)) {
+                state.cmpItems = meta.cmpItems.map(c => ({
+                  id: c.id || `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  runId: (c.runKey && idByKey.get(c.runKey)) || state.activeRunId || state.runs[0]?.id || null,
+                  levelIdx: c.levelIdx ?? "all",
+                  layer: c.layer || "all",
+                  unit: c.unit || "all"
+                })).filter(c => c.runId);
+              }
+              if (meta.activeTab && ["single", "floorplan", "compare", "report", "glare"].includes(meta.activeTab)) {
+                state.activeTab = meta.activeTab;
+              }
+            }
+          }
+        } finally {
+          isRestoringSession = false;
+          updateStorageStatus();
+          switchTab(state.activeTab);
+        }
+      }
+
       async function ingestFiles(fileList) {
         const files = Array.from(fileList).filter(f => /\.(csr|csv)$/i.test(f.name));
         if (!files.length) {
@@ -9534,6 +10955,7 @@
         files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
         const errors = [];
+        const skippedPersist = [];
         const beforeCount = state.runs.length;
         const beforeGlare = state.glareDatasets.length;
         let changed = 0;
@@ -9543,12 +10965,20 @@
           if (state.glareDatasets.some(g => g.glareFileName === file.name || g.hourlyFileName === file.name)) continue;
           try {
             let parsed;
-            if (/\.csr$/i.test(file.name)) {
-              parsed = parseCsrBuffer(await file.arrayBuffer(), file.name);
+            let rawData;
+            const isBinary = /\.csr$/i.test(file.name);
+            if (isBinary) {
+              rawData = await file.arrayBuffer();
+              parsed = parseCsrBuffer(rawData, file.name);
             } else {
-              parsed = parseCsvText(await file.text(), file.name);
+              rawData = await file.text();
+              parsed = parseCsvText(rawData, file.name);
             }
             if (parsed.kind === "csr-scene-ignored") continue;
+            const persistRes = await idbPutFile(file.name, rawData, isBinary);
+            if (!persistRes.ok && persistRes.reason === "too-large") {
+              skippedPersist.push(`${file.name} (${formatBytes(file.size)})`);
+            }
             if (parsed.kind === "csr-glare" || parsed.kind === "csr-glare-hourly") {
               const gTarget = mergeOrPushGlare(parsed);
               if (!state.activeGlareId) state.activeGlareId = gTarget.id;
@@ -9575,12 +11005,18 @@
           state.glareEnabled = true;
           if (state.runs.length === 0) {
             state.activeTab = "glare";
+            scheduleSessionSave();
             switchTab("glare");
             if (errors.length) showNotice(errors.slice(0, 2).join(" | "));
             return;
           }
         }
-        if (errors.length) showNotice(errors.slice(0, 2).join(" | "));
+        const notices = [...errors.slice(0, 2)];
+        if (skippedPersist.length) {
+          notices.push(`Loaded for this tab only (>250 MB storage cap): ${skippedPersist.join(", ")}`);
+        }
+        if (notices.length) showNotice(notices.join(" | "));
+        scheduleSessionSave();
         renderAll();
       }
 
@@ -9633,12 +11069,15 @@
         ingestFiles(await collectDroppedFiles(e.dataTransfer));
       });
 
-      $("btnSelectAll").addEventListener("click", () => { state.runs.forEach(r => { r.checked = true; }); renderAll(); });
+      $("btnSelectAll").addEventListener("click", () => { state.runs.forEach(r => { r.checked = true; }); scheduleSessionSave(); renderAll(); });
       $("btnClearRuns").addEventListener("click", () => {
         state.runs = []; state.glareDatasets = []; state.activeRunId = null; state.activeGlareId = null;
         state.cmpRefId = null; state.fpRefId = null; state.monthlyRefId = null; state.carpetRefId = null;
+        state.fpCustomTiles = []; state.cmpItems = [];
         state.glareEnabled = false;
         state.selectedDaylightSensor = null; state.selectedGlareSensor = null;
+        idbClearAllFiles();
+        scheduleSessionSave();
         renderAll();
       });
       $("noticeClose").addEventListener("click", () => $("noticeBar").classList.remove("show"));
@@ -9646,6 +11085,7 @@
       function toggleZeroExclusion(val) {
         state.settings.excludeZero = val;
         for (const r of state.runs) r.cache.clear();
+        scheduleSessionSave();
         renderAll();
       }
 
@@ -9658,30 +11098,75 @@
           return;
         }
         state.glareEnabled = !state.glareEnabled;
+        scheduleSessionSave();
         renderAll();
       });
 
-      $("tabSingle").addEventListener("click", () => switchTab("single"));
-      $("tabFloorplan").addEventListener("click", () => switchTab("floorplan"));
-      $("tabCompare").addEventListener("click", () => switchTab("compare"));
-      $("tabReport").addEventListener("click", () => switchTab("report"));
-      $("tabGlare").addEventListener("click", () => switchTab("glare"));
+      $("tabSingle").addEventListener("click", () => { switchTab("single"); scheduleSessionSave(); });
+      $("tabFloorplan").addEventListener("click", () => { switchTab("floorplan"); scheduleSessionSave(); });
+      $("tabCompare").addEventListener("click", () => { switchTab("compare"); scheduleSessionSave(); });
+      $("tabReport").addEventListener("click", () => { switchTab("report"); scheduleSessionSave(); });
+      $("tabGlare").addEventListener("click", () => { switchTab("glare"); scheduleSessionSave(); });
       $("btnJumpGlareTab").addEventListener("click", () => {
         const r = getActiveRun();
         if (r && r.glare) state.activeGlareId = r.glare.id;
         switchTab("glare");
+        scheduleSessionSave();
       });
 
       // Floorplan controls
-      $("fpModeSelect").addEventListener("change", (e) => { state.fpMode = e.target.value; renderFloorplanView(); });
+      $("fpModeSelect").addEventListener("change", (e) => { state.fpMode = e.target.value; scheduleSessionSave(); renderFloorplanView(); });
       $("fpRefSelect").addEventListener("change", (e) => { state.fpRefId = e.target.value; renderFloorplanView(); });
-      $("fpLevelSelect").addEventListener("change", (e) => { state.fpLevel = e.target.value; renderFloorplanView(); });
-      $("fpMetricSelect").addEventListener("change", (e) => { state.fpMetric = e.target.value; renderFloorplanView(); });
-      $("fpPaletteSelect").addEventListener("change", (e) => { state.fpPalette = e.target.value; renderFloorplanView(); });
-      $("btnFpWalls").addEventListener("click", () => { state.fpShowWalls = !state.fpShowWalls; renderFloorplanView(); });
-      $("btnFpSensors").addEventListener("click", () => { state.fpShowSensors = !state.fpShowSensors; renderFloorplanView(); });
-      $("fpDaySlider").addEventListener("input", (e) => { state.fpDay = parseInt(e.target.value, 10) || 0; renderFloorplanView(); });
-      $("fpHourSlider").addEventListener("input", (e) => { state.fpHour = parseInt(e.target.value, 10) || 12; renderFloorplanView(); });
+      $("fpLevelSelect").addEventListener("change", (e) => { state.fpLevel = e.target.value; state.fpUnit = "all"; scheduleSessionSave(); renderFloorplanView(); });
+      $("fpLayerSelect").addEventListener("change", (e) => { state.fpLayer = e.target.value; state.fpUnit = "all"; scheduleSessionSave(); renderFloorplanView(); });
+      $("fpUnitSelect").addEventListener("change", (e) => { state.fpUnit = e.target.value; scheduleSessionSave(); renderFloorplanView(); });
+      $("fpLevelTolInput").addEventListener("change", (e) => {
+        const raw = String(e.target.value).replace(",", ".");
+        const parsed = parseFloat(raw);
+        state.levelTolerance = Number.isFinite(parsed) ? Math.max(0, Math.min(10, parsed)) : 0.5;
+        state.fpLevel = "all";
+        state.fpUnit = "all";
+        for (const r of state.runs) r.cache.clear();
+        scheduleSessionSave();
+        renderAll();
+      });
+      $("fpMetricSelect").addEventListener("change", (e) => { state.fpMetric = e.target.value; scheduleSessionSave(); renderFloorplanView(); });
+      $("fpPaletteSelect").addEventListener("change", (e) => { state.fpPalette = e.target.value; scheduleSessionSave(); renderFloorplanView(); });
+      $("btnFpWalls").addEventListener("click", () => { state.fpShowWalls = !state.fpShowWalls; scheduleSessionSave(); renderFloorplanView(); });
+      $("btnFpLabels").addEventListener("click", () => { state.fpShowLabels = !state.fpShowLabels; scheduleSessionSave(); renderFloorplanView(); });
+      $("btnFpSensors").addEventListener("click", () => { state.fpShowSensors = !state.fpShowSensors; scheduleSessionSave(); renderFloorplanView(); });
+      $("fpSensorSizeSlider").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (Number.isFinite(v) && v > 0) {
+          state.fpSensorSize = v;
+          state.fpShowSensors = true;
+          scheduleSessionSave();
+          renderFloorplanView();
+        }
+      });
+      $("btnFpSensorAuto").addEventListener("click", () => {
+        state.fpSensorSize = "auto";
+        scheduleSessionSave();
+        renderFloorplanView();
+      });
+      $("btnFpAddTile").addEventListener("click", () => {
+        const spatialRuns = state.runs.filter(r => r?.spatial?.areas?.length);
+        const primary = (getActiveRun()?.spatial ? getActiveRun() : spatialRuns[0]);
+        if (!primary) return;
+        const lvls = getSpatialLevels(primary);
+        const nextLvl = lvls[state.fpCustomTiles.length % Math.max(1, lvls.length)] || lvls[0];
+        state.fpCustomTiles.push({
+          id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          runId: primary.id,
+          levelIdx: nextLvl ? String(nextLvl.idx) : "0",
+          layer: "all",
+          unit: "all"
+        });
+        scheduleSessionSave();
+        renderFloorplanView();
+      });
+      $("fpDaySlider").addEventListener("input", (e) => { state.fpDay = parseInt(e.target.value, 10) || 0; scheduleSessionSave(); renderFloorplanView(); });
+      $("fpHourSlider").addEventListener("input", (e) => { state.fpHour = parseInt(e.target.value, 10) || 12; scheduleSessionSave(); renderFloorplanView(); });
 
       // Export buttons
       document.querySelectorAll("[data-export]").forEach(btn => {
@@ -9690,11 +11175,11 @@
 
       // Single controls
       document.querySelectorAll("#kpiGrid .kpi-card").forEach(btn => {
-        btn.addEventListener("click", () => { state.singleMetric = btn.dataset.metric; renderSingleView(); });
+        btn.addEventListener("click", () => { state.singleMetric = btn.dataset.metric; scheduleSessionSave(); renderSingleView(); });
       });
-      $("metricSelect").addEventListener("change", (e) => { state.singleMetric = e.target.value; renderSingleView(); });
-      $("areaSelect").addEventListener("change", (e) => { state.singleArea = e.target.value; renderSingleView(); });
-      $("scheduleSelect").addEventListener("change", (e) => { state.singleSchedule = e.target.value; renderSingleView(); });
+      $("metricSelect").addEventListener("change", (e) => { state.singleMetric = e.target.value; scheduleSessionSave(); renderSingleView(); });
+      $("areaSelect").addEventListener("change", (e) => { state.singleArea = e.target.value; scheduleSessionSave(); renderSingleView(); });
+      $("scheduleSelect").addEventListener("change", (e) => { state.singleSchedule = e.target.value; scheduleSessionSave(); renderSingleView(); });
 
       $("btnSettings").addEventListener("click", (e) => { e.stopPropagation(); $("settingsPopover").classList.toggle("open"); });
       document.addEventListener("click", (e) => {
@@ -9712,6 +11197,7 @@
         state.settings.aseLux = Number($("inpAseLux").value) || 1000;
         state.settings.aseHrs = Number($("inpAseHrs").value) || 250;
         for (const r of state.runs) r.cache.clear();
+        scheduleSessionSave();
         renderAll();
       }
       ["areaWeightSelect", "inpUdiLow", "inpUdiMin", "inpUdiMax", "inpSdaLux", "inpSdaPct", "inpAseLux", "inpAseHrs"]
@@ -9719,32 +11205,95 @@
 
       $("btnResetSettings").addEventListener("click", () => {
         state.settings = { ...DEFAULT_SETTINGS };
-        $("areaWeightSelect").value = "equal";
-        $("chkExcludeZero").checked = false;
-        $("inpUdiLow").value = 100; $("inpUdiMin").value = 300; $("inpUdiMax").value = 3000;
-        $("inpSdaLux").value = 300; $("inpSdaPct").value = 50;
-        $("inpAseLux").value = 1000; $("inpAseHrs").value = 250;
+        syncSettingsInputsFromState();
         for (const r of state.runs) r.cache.clear();
+        scheduleSessionSave();
         renderAll();
       });
 
       // Compare controls
+      $("btnCmpModeVariants").addEventListener("click", () => {
+        state.cmpMode = "variants";
+        state.cmpRefId = null;
+        scheduleSessionSave();
+        renderCompareView();
+      });
+      $("btnCmpModeUnits").addEventListener("click", () => {
+        state.cmpMode = "units";
+        state.cmpRefId = null;
+        scheduleSessionSave();
+        renderCompareView();
+      });
       $("cmpRefSelect").addEventListener("change", (e) => { state.cmpRefId = e.target.value; renderCompareView(); });
-      $("cmpAreaSelect").addEventListener("change", (e) => { state.cmpArea = e.target.value; renderCompareView(); });
-      $("cmpScheduleSelect").addEventListener("change", (e) => { state.cmpSchedule = e.target.value; renderCompareView(); });
-      $("cmpMetricSelect").addEventListener("change", (e) => { state.cmpOverlayMetric = e.target.value; renderCompareView(); });
+      $("cmpLevelSelect").addEventListener("change", (e) => { state.cmpLevel = e.target.value; state.cmpArea = "all"; scheduleSessionSave(); renderCompareView(); });
+      $("cmpLayerSelect").addEventListener("change", (e) => { state.cmpLayer = e.target.value; state.cmpArea = "all"; scheduleSessionSave(); renderCompareView(); });
+      $("cmpAreaSelect").addEventListener("change", (e) => { state.cmpArea = e.target.value; scheduleSessionSave(); renderCompareView(); });
+      $("cmpScheduleSelect").addEventListener("change", (e) => { state.cmpSchedule = e.target.value; scheduleSessionSave(); renderCompareView(); });
+      $("cmpMetricSelect").addEventListener("change", (e) => { state.cmpOverlayMetric = e.target.value; scheduleSessionSave(); renderCompareView(); });
+      $("btnCmpAddItem").addEventListener("click", () => {
+        const primary = getActiveRun() || state.runs[0];
+        if (!primary) return;
+        const lvls = primary.spatial?.areas?.length ? getSpatialLevels(primary) : [];
+        const nextLvl = lvls.length ? String(lvls[state.cmpItems.length % lvls.length].idx) : "all";
+        state.cmpItems.push({
+          id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          runId: primary.id,
+          levelIdx: nextLvl,
+          layer: "all",
+          unit: "all"
+        });
+        scheduleSessionSave();
+        renderCompareView();
+      });
+      $("btnCmpAddAllLevels").addEventListener("click", () => {
+        const primary = getActiveRun() || state.runs[0];
+        if (!primary?.spatial?.areas?.length) return;
+        const lvls = getSpatialLevels(primary);
+        state.cmpItems = lvls.map((l, i) => ({
+          id: `c_${Date.now()}_${i}`,
+          runId: primary.id,
+          levelIdx: String(l.idx),
+          layer: "all",
+          unit: "all"
+        }));
+        state.cmpRefId = null;
+        scheduleSessionSave();
+        renderCompareView();
+      });
+      $("btnCmpAddLayers").addEventListener("click", () => {
+        const primary = getActiveRun() || state.runs[0];
+        if (!primary?.spatial?.areas?.length) return;
+        const lvls = getSpatialLevels(primary);
+        const curLvl = state.cmpItems[0] && state.cmpItems[0].levelIdx !== "all" ? lvls[parseInt(state.cmpItems[0].levelIdx, 10)] : null;
+        const refLvl = (curLvl && curLvl.layers.length > 1 ? curLvl : null)
+          || lvls.find(l => l.layers.length > 1)
+          || curLvl
+          || lvls[0];
+        if (!refLvl) return;
+        state.cmpItems = refLvl.layers.map((ln, i) => ({
+          id: `c_${Date.now()}_${i}`,
+          runId: primary.id,
+          levelIdx: String(refLvl.idx),
+          layer: ln,
+          unit: "all"
+        }));
+        state.cmpRefId = null;
+        scheduleSessionSave();
+        renderCompareView();
+      });
       document.querySelectorAll("#cmpTable th[data-sort]").forEach(th => {
         th.addEventListener("click", () => {
           const col = th.dataset.sort;
           if (state.cmpSortCol === col) state.cmpSortDir *= -1;
           else { state.cmpSortCol = col; state.cmpSortDir = col === "name" ? 1 : -1; }
+          scheduleSessionSave();
           renderCompareView();
         });
       });
 
       // Report controls
-      $("repAreaSelect").addEventListener("change", (e) => { state.repArea = e.target.value; renderReportView(); });
-      $("repScheduleSelect").addEventListener("change", (e) => { state.repSchedule = e.target.value; renderReportView(); });
+      $("repAreaSelect").addEventListener("change", (e) => { state.repArea = e.target.value; scheduleSessionSave(); renderReportView(); });
+      $("repScheduleSelect").addEventListener("change", (e) => { state.repSchedule = e.target.value; scheduleSessionSave(); renderReportView(); });
       $("tradeXSelect").addEventListener("change", (e) => { state.tradeX = e.target.value; renderReportView(); });
       $("tradeYSelect").addEventListener("change", (e) => { state.tradeY = e.target.value; renderReportView(); });
       $("inpTargetMinX").addEventListener("change", (e) => { state.tradeMinX = Number(e.target.value) || 0; renderReportView(); });
@@ -9768,11 +11317,13 @@
       $("inpGlareDgp").addEventListener("change", (e) => {
         state.glareDgpThr = Math.max(0.25, Math.min(0.60, Number(e.target.value) || 0.38));
         for (const g of state.glareDatasets) if (g.cache) g.cache.clear();
+        scheduleSessionSave();
         renderAll();
       });
       $("inpGlareLimit").addEventListener("change", (e) => {
         state.glareLimitPct = Math.max(1, Math.min(50, Number(e.target.value) || 5));
         for (const g of state.glareDatasets) if (g.cache) g.cache.clear();
+        scheduleSessionSave();
         renderAll();
       });
 
@@ -9782,7 +11333,7 @@
         resizeTimer = setTimeout(() => { if (state.runs.length || state.glareDatasets.length) renderAll(); }, 80);
       });
 
-      renderAll();
+      restoreLocalSession();
     })();
   </script>
 </body>
