@@ -400,9 +400,23 @@
 
     .icon-btn.is-baseline { color: var(--kpi-ase); }
 
-    .sidebar-footer {
+    .sidebar-project-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
       border-top: 1px solid var(--hairline);
-      padding-top: 12px;
+    }
+
+    .btn-compact {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .sidebar-footer {
+      padding-top: 2px;
       font-size: 12px;
       color: var(--text-muted);
       display: flex;
@@ -1447,8 +1461,9 @@
           <button id="btnAddFiles" class="btn btn-primary" type="button">Add files</button>
           <button id="btnAddFolder" class="btn btn-secondary" type="button">Select folder</button>
         </div>
-        <input id="fileInput" type="file" multiple accept=".csr,.csv" hidden />
+        <input id="fileInput" type="file" multiple accept=".csr,.csv,.zip" hidden />
         <input id="folderInput" type="file" webkitdirectory multiple hidden />
+        <input id="projectInput" type="file" accept=".zip" hidden />
       </div>
 
       <div class="sidebar-list-head">
@@ -1470,6 +1485,11 @@
       </div>
 
       <div id="runList" class="run-list" role="list"></div>
+
+      <div class="sidebar-project-bar">
+        <button id="btnSaveProject" class="btn btn-secondary btn-compact" type="button" title="Download all loaded runs, saved units, boards, and settings as one .zip project file">Save project</button>
+        <button id="btnLoadProject" class="btn btn-secondary btn-compact" type="button" title="Restore a previously saved .zip project file">Load project</button>
+      </div>
 
       <div class="sidebar-footer">
         <span id="memoryInfo" class="mono">0 files loaded</span>
@@ -1514,6 +1534,7 @@
           <div class="empty-actions">
             <button id="emptySelectFolder" class="btn btn-primary" type="button">Select results folder</button>
             <button id="emptySelectFiles" class="btn btn-secondary" type="button">Choose .csr / .csv files</button>
+            <button id="emptyLoadProject" class="btn btn-secondary" type="button">Load project (.zip)</button>
           </div>
         </div>
         <div class="empty-spec">
@@ -2477,6 +2498,7 @@
               <input id="boardSubtitleInput" class="board-text-input subtitle" type="text" placeholder="Optional note or subtitle" />
             </div>
             <div class="panel-head-right">
+              <span id="boardAutoSavedBadge" class="mono" style="font-size:11px;color:var(--kpi-udia);display:none;">Auto-saved</span>
               <button id="btnBoardSave" class="btn btn-primary" type="button" style="height:32px;">Save combination</button>
               <button id="btnBoardSaveAsNew" class="btn btn-secondary" type="button" style="height:32px;display:none;">Save as new</button>
               <span class="export-group">
@@ -11006,56 +11028,75 @@
         return (c ^ 0xffffffff) >>> 0;
       }
 
+      function msToDosDateTime(ms) {
+        const d = ms > 0 ? new Date(ms) : new Date();
+        const dosTime = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() >> 1) & 31);
+        const dosDate = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+        return { dosTime, dosDate };
+      }
+
+      function dosDateTimeToMs(dosDate, dosTime) {
+        if (!dosDate) return 0;
+        const year = ((dosDate >> 9) & 127) + 1980;
+        const month = ((dosDate >> 5) & 15) - 1;
+        const day = dosDate & 31;
+        const hour = (dosTime >> 11) & 31;
+        const min = (dosTime >> 5) & 63;
+        const sec = (dosTime & 31) * 2;
+        const dt = new Date(year, month, day, hour, min, sec);
+        return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+      }
+
       function buildZipBlob(entries) {
         const enc = new TextEncoder();
-        const now = new Date();
-        const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
-        const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
-
+        const defaultTs = Date.now();
+        const parts = [];
         const prepared = [];
         let localTotal = 0;
         let centralTotal = 0;
+
         for (const e of entries) {
-          const nameBytes = enc.encode(e.name);
+          const cleanName = String(e.name || "").replace(/\\/g, "/");
+          const nameBytes = enc.encode(cleanName);
           const dataBytes = e.data instanceof Uint8Array ? e.data : new Uint8Array(e.data);
           const crc = crc32Bytes(dataBytes);
-          prepared.push({ nameBytes, dataBytes, crc, offset: localTotal });
-          localTotal += 30 + nameBytes.length + dataBytes.length;
+          const { dosTime, dosDate } = msToDosDateTime(e.lastModified || defaultTs);
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const ldv = new DataView(lh.buffer);
+          ldv.setUint32(0, 0x04034b50, true);
+          ldv.setUint16(4, 20, true);
+          ldv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+          ldv.setUint16(8, 0, true); // Store (uncompressed)
+          ldv.setUint16(10, dosTime, true);
+          ldv.setUint16(12, dosDate, true);
+          ldv.setUint32(14, crc, true);
+          ldv.setUint32(18, dataBytes.length, true);
+          ldv.setUint32(22, dataBytes.length, true);
+          ldv.setUint16(26, nameBytes.length, true);
+          ldv.setUint16(28, 0, true);
+          lh.set(nameBytes, 30);
+
+          parts.push(lh, dataBytes);
+          prepared.push({ nameBytes, size: dataBytes.length, crc, dosTime, dosDate, offset: localTotal });
+          localTotal += lh.length + dataBytes.length;
           centralTotal += 46 + nameBytes.length;
         }
 
-        const out = new Uint8Array(localTotal + centralTotal + 22);
-        const dv = new DataView(out.buffer);
+        const cdBuf = new Uint8Array(centralTotal + 22);
+        const dv = new DataView(cdBuf.buffer);
         let pos = 0;
-
-        for (const p of prepared) {
-          dv.setUint32(pos, 0x04034b50, true); pos += 4;
-          dv.setUint16(pos, 20, true); pos += 2;
-          dv.setUint16(pos, 0x0800, true); pos += 2; // UTF-8 filename flag
-          dv.setUint16(pos, 0, true); pos += 2; // Store (uncompressed)
-          dv.setUint16(pos, dosTime, true); pos += 2;
-          dv.setUint16(pos, dosDate, true); pos += 2;
-          dv.setUint32(pos, p.crc, true); pos += 4;
-          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
-          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
-          dv.setUint16(pos, p.nameBytes.length, true); pos += 2;
-          dv.setUint16(pos, 0, true); pos += 2;
-          out.set(p.nameBytes, pos); pos += p.nameBytes.length;
-          out.set(p.dataBytes, pos); pos += p.dataBytes.length;
-        }
-
-        const cdOffset = pos;
         for (const p of prepared) {
           dv.setUint32(pos, 0x02014b50, true); pos += 4;
           dv.setUint16(pos, 20, true); pos += 2;
           dv.setUint16(pos, 20, true); pos += 2;
           dv.setUint16(pos, 0x0800, true); pos += 2;
           dv.setUint16(pos, 0, true); pos += 2;
-          dv.setUint16(pos, dosTime, true); pos += 2;
-          dv.setUint16(pos, dosDate, true); pos += 2;
+          dv.setUint16(pos, p.dosTime, true); pos += 2;
+          dv.setUint16(pos, p.dosDate, true); pos += 2;
           dv.setUint32(pos, p.crc, true); pos += 4;
-          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
-          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
+          dv.setUint32(pos, p.size, true); pos += 4;
+          dv.setUint32(pos, p.size, true); pos += 4;
           dv.setUint16(pos, p.nameBytes.length, true); pos += 2;
           dv.setUint16(pos, 0, true); pos += 2;
           dv.setUint16(pos, 0, true); pos += 2;
@@ -11063,7 +11104,7 @@
           dv.setUint16(pos, 0, true); pos += 2;
           dv.setUint32(pos, 0, true); pos += 4;
           dv.setUint32(pos, p.offset, true); pos += 4;
-          out.set(p.nameBytes, pos); pos += p.nameBytes.length;
+          cdBuf.set(p.nameBytes, pos); pos += p.nameBytes.length;
         }
 
         dv.setUint32(pos, 0x06054b50, true); pos += 4;
@@ -11072,10 +11113,83 @@
         dv.setUint16(pos, prepared.length, true); pos += 2;
         dv.setUint16(pos, prepared.length, true); pos += 2;
         dv.setUint32(pos, centralTotal, true); pos += 4;
-        dv.setUint32(pos, cdOffset, true); pos += 4;
+        dv.setUint32(pos, localTotal, true); pos += 4;
         dv.setUint16(pos, 0, true);
 
-        return new Blob([out], { type: "application/zip" });
+        parts.push(cdBuf);
+        return new Blob(parts, { type: "application/zip" });
+      }
+
+      async function parseZipBuffer(arrayBuffer) {
+        const bytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+        if (bytes.length < 22) throw new Error("Not a valid .zip archive (too small).");
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const minPos = Math.max(0, bytes.length - 65557);
+        let eocdPos = -1;
+        for (let i = bytes.length - 22; i >= minPos; i--) {
+          if (dv.getUint32(i, true) === 0x06054b50 && i + 22 + dv.getUint16(i + 20, true) === bytes.length) {
+            eocdPos = i;
+            break;
+          }
+        }
+        if (eocdPos < 0) throw new Error("Invalid .zip file: directory footer not found.");
+
+        const entryCount = dv.getUint16(eocdPos + 10, true);
+        const cdSize = dv.getUint32(eocdPos + 12, true);
+        const cdOffset = dv.getUint32(eocdPos + 16, true);
+        if (entryCount === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+          throw new Error("ZIP64 archives are not supported.");
+        }
+        if (cdOffset + cdSize > eocdPos) throw new Error("Invalid .zip central directory bounds.");
+
+        const dec = new TextDecoder("utf-8", { fatal: false });
+        const out = [];
+        let pos = cdOffset;
+        for (let i = 0; i < entryCount; i++) {
+          if (pos + 46 > cdOffset + cdSize || dv.getUint32(pos, true) !== 0x02014b50) {
+            throw new Error("Corrupt .zip central directory entry.");
+          }
+          const flags = dv.getUint16(pos + 8, true);
+          const method = dv.getUint16(pos + 10, true);
+          const dosTime = dv.getUint16(pos + 12, true);
+          const dosDate = dv.getUint16(pos + 14, true);
+          const crc32 = dv.getUint32(pos + 16, true);
+          const compSize = dv.getUint32(pos + 20, true);
+          const nameLen = dv.getUint16(pos + 28, true);
+          const extraLen = dv.getUint16(pos + 30, true);
+          const commentLen = dv.getUint16(pos + 32, true);
+          const localOffset = dv.getUint32(pos + 42, true);
+          const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)).replace(/\\/g, "/");
+          pos += 46 + nameLen + extraLen + commentLen;
+
+          if (!name || name.endsWith("/")) continue;
+          if (flags & 0x0001) throw new Error(`Encrypted .zip entries are not supported (${name}).`);
+          if (localOffset + 30 > cdOffset || dv.getUint32(localOffset, true) !== 0x04034b50) {
+            throw new Error(`Invalid local header for ${name}.`);
+          }
+          const lhNameLen = dv.getUint16(localOffset + 26, true);
+          const lhExtraLen = dv.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lhNameLen + lhExtraLen;
+          if (dataStart + compSize > cdOffset) throw new Error(`Truncated .zip payload for ${name}.`);
+
+          const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+          let raw;
+          if (method === 0) {
+            raw = new Uint8Array(compSlice);
+          } else if (method === 8) {
+            if (typeof DecompressionStream === "undefined") {
+              throw new Error("Compressed .zip entry cannot be unpacked in this browser.");
+            }
+            const ab = await new Response(new Blob([compSlice]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+            raw = new Uint8Array(ab);
+          } else {
+            throw new Error(`Unsupported .zip compression method ${method} (${name}).`);
+          }
+
+          if (crc32Bytes(raw) !== crc32) throw new Error(`CRC mismatch while reading ${name}.`);
+          out.push({ name, data: raw, lastModified: dosDateTimeToMs(dosDate, dosTime) });
+        }
+        return out;
       }
 
       function sanitizeFileStem(name, fallback = "board") {
@@ -11237,6 +11351,7 @@
         } else {
           state.activeBoard.unitIds.push(unitId);
         }
+        syncActiveBoardToSaved();
         renderBoardsView();
       }
 
@@ -11247,6 +11362,7 @@
         const nxt = idx + dir;
         if (idx < 0 || nxt < 0 || nxt >= arr.length) return;
         [arr[idx], arr[nxt]] = [arr[nxt], arr[idx]];
+        syncActiveBoardToSaved();
         renderBoardsView();
       }
 
@@ -11259,6 +11375,22 @@
         if (!names.length) return `Combination · ${metricShort}`;
         if (names.length === 1) return `${names[0]} · ${metricShort}`;
         return `${names[0]} vs ${names.length - 1} more · ${metricShort}`;
+      }
+
+      function syncActiveBoardToSaved() {
+        const b = state.activeBoard;
+        if (!b || !b.editingId) return false;
+        const idx = state.savedBoards.findIndex(x => x.id === b.editingId);
+        if (idx < 0) return false;
+        const title = (b.title || "").trim() || autoBoardTitle(b);
+        state.savedBoards[idx] = normalizeBoardObject({
+          ...b,
+          id: b.editingId,
+          title,
+          updatedAt: Date.now()
+        });
+        scheduleSessionSave();
+        return true;
       }
 
       function saveActiveBoard(asNew = false) {
@@ -11812,9 +11944,10 @@
           const usedNames = new Set();
           for (let i = 0; i < state.savedBoards.length; i++) {
             const b = state.savedBoards[i];
+            if (!buildBoardRows(b).length) continue;
             if (btn) btn.textContent = `Exporting ${i + 1}/${state.savedBoards.length}…`;
             const bytes = await renderBoardToBytes(b, fmt);
-            const prefix = String(i + 1).padStart(2, "0");
+            const prefix = String(entries.length + 1).padStart(2, "0");
             const baseStem = `${prefix}_${sanitizeFileStem(b.title || autoBoardTitle(b), "combination")}`;
             let fileName = `${baseStem}.${fmt}`;
             let dupIdx = 2;
@@ -11823,6 +11956,10 @@
             }
             usedNames.add(fileName.toLowerCase());
             entries.push({ name: fileName, data: bytes });
+          }
+          if (!entries.length) {
+            showNotice("None of the saved combinations currently have units to export.");
+            return;
           }
           const zipBlob = buildZipBlob(entries);
           triggerDownload(`climatestudio_saved_boards_${fmt}.zip`, zipBlob);
@@ -12145,8 +12282,11 @@
         const subInp = $("boardSubtitleInput");
         if (document.activeElement !== subInp) subInp.value = b.subtitle || "";
 
-        $("btnBoardSave").textContent = b.editingId ? "Update saved" : "Save combination";
-        $("btnBoardSaveAsNew").style.display = b.editingId ? "inline-flex" : "none";
+        const isSavedEdit = Boolean(b.editingId);
+        $("boardAutoSavedBadge").style.display = isSavedEdit ? "inline" : "none";
+        $("btnBoardSave").style.display = isSavedEdit ? "none" : "inline-flex";
+        $("btnBoardSave").textContent = "Save combination";
+        $("btnBoardSaveAsNew").style.display = isSavedEdit ? "inline-flex" : "none";
 
         // Unit order pills
         const orderEl = $("boardUnitOrder");
@@ -12603,10 +12743,16 @@
         updateStorageStatus();
         const db = await openExplorerDb();
         if (!db) return;
-        try {
-          const tx = db.transaction("files", "readwrite");
-          tx.objectStore("files").clear();
-        } catch {}
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction("files", "readwrite");
+            tx.objectStore("files").clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
       }
 
       async function idbGetAllFiles() {
@@ -12654,8 +12800,14 @@
         }
         return {
           v: 1,
+          savedAt: Date.now(),
           activeTab: state.activeTab,
           activeRunKey: runKeyById.get(state.activeRunId) || null,
+          activeGlareKey: (state.glareDatasets.find(g => g.id === state.activeGlareId) && (state.glareDatasets.find(g => g.id === state.activeGlareId).guidHex || state.glareDatasets.find(g => g.id === state.activeGlareId).glareFileName)) || null,
+          cmpRefKey: runKeyById.get(state.cmpRefId) || null,
+          fpRefKey: runKeyById.get(state.fpRefId) || null,
+          monthlyRefKey: runKeyById.get(state.monthlyRefId) || null,
+          carpetRefKey: runKeyById.get(state.carpetRefId) || null,
           runSort: state.runSort,
           levelTolerance: state.levelTolerance,
           fpMode: state.fpMode,
@@ -12729,8 +12881,9 @@
 
       async function loadSavedSessionMeta() {
         const db = await openExplorerDb();
+        let fromIdb = null;
         if (db) {
-          const fromIdb = await new Promise((resolve) => {
+          fromIdb = await new Promise((resolve) => {
             try {
               const tx = db.transaction("meta", "readonly");
               const req = tx.objectStore("meta").get("session");
@@ -12738,15 +12891,17 @@
               req.onerror = () => resolve(null);
             } catch { resolve(null); }
           });
-          if (fromIdb) return fromIdb;
         }
+        let fromLs = null;
         try {
           const raw = localStorage.getItem(LS_SESSION_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch {
-          return null;
-        }
+          fromLs = raw ? JSON.parse(raw) : null;
+        } catch {}
+        if (fromIdb && fromLs) return (Number(fromLs.savedAt) || 0) > (Number(fromIdb.savedAt) || 0) ? fromLs : fromIdb;
+        return fromIdb || fromLs || null;
       }
+
+      const PROJECT_FORMAT = "climatestudio-explorer-project";
 
       function syncSettingsInputsFromState() {
         $("areaWeightSelect").value = state.settings.areaWeight;
@@ -12759,142 +12914,171 @@
         $("inpAseLux").value = state.settings.aseLux;
         $("inpAseHrs").value = state.settings.aseHrs;
         $("fpLevelTolInput").value = state.levelTolerance;
+        if ($("runSortSelect")) $("runSortSelect").value = state.runSort;
+      }
+
+      function resetWorkspaceMemory() {
+        state.runs = [];
+        state.glareDatasets = [];
+        state.activeRunId = null;
+        state.activeGlareId = null;
+        state.cmpRefId = null;
+        state.fpRefId = null;
+        state.monthlyRefId = null;
+        state.carpetRefId = null;
+        state.fpCustomTiles = [];
+        state.cmpItems = [];
+        state.savedUnits = [];
+        state.savedBoards = [];
+        state.activeBoard = null;
+        expandedBoardIds.clear();
+        editingSavedUnitId = null;
+        state.glareEnabled = false;
+        state.selectedDaylightSensor = null;
+        state.selectedGlareSensor = null;
+      }
+
+      async function applySessionPayload(meta, savedFiles, { markPersisted = false } = {}) {
+        if (meta && meta.v === 1) {
+          if (meta.settings) state.settings = { ...DEFAULT_SETTINGS, ...meta.settings };
+          if (Number.isFinite(Number(meta.levelTolerance))) state.levelTolerance = Math.max(0, Math.min(10, Number(meta.levelTolerance)));
+          if (meta.fpMode) state.fpMode = meta.fpMode;
+          if (meta.fpLevel != null) state.fpLevel = String(meta.fpLevel);
+          if (meta.fpLayer != null) state.fpLayer = String(meta.fpLayer);
+          if (meta.fpUnit != null) state.fpUnit = String(meta.fpUnit);
+          if (meta.fpMetric) state.fpMetric = meta.fpMetric;
+          if (meta.fpPalette) state.fpPalette = meta.fpPalette;
+          if (typeof meta.fpShowWalls === "boolean") state.fpShowWalls = meta.fpShowWalls;
+          if (typeof meta.fpShowLabels === "boolean") state.fpShowLabels = meta.fpShowLabels;
+          if (typeof meta.fpShowSensors === "boolean") state.fpShowSensors = meta.fpShowSensors;
+          if (meta.fpSensorSize === "auto" || Number(meta.fpSensorSize) > 0) state.fpSensorSize = meta.fpSensorSize;
+          if (Number.isFinite(Number(meta.fpDay))) state.fpDay = Number(meta.fpDay);
+          if (Number.isFinite(Number(meta.fpHour))) state.fpHour = Number(meta.fpHour);
+          if (meta.cmpMode === "variants" || meta.cmpMode === "units") state.cmpMode = meta.cmpMode;
+          if (meta.cmpLevel != null) state.cmpLevel = String(meta.cmpLevel);
+          if (meta.cmpLayer != null) state.cmpLayer = String(meta.cmpLayer);
+          if (meta.cmpArea != null) state.cmpArea = String(meta.cmpArea);
+          if (meta.cmpSchedule) state.cmpSchedule = meta.cmpSchedule;
+          if (meta.cmpOverlayMetric) state.cmpOverlayMetric = meta.cmpOverlayMetric;
+          if (meta.cmpSortCol) state.cmpSortCol = meta.cmpSortCol;
+          if (meta.cmpSortDir === 1 || meta.cmpSortDir === -1) state.cmpSortDir = meta.cmpSortDir;
+          if (["name-asc", "age-desc", "age-asc"].includes(meta.runSort)) state.runSort = meta.runSort;
+          if (meta.singleMetric) state.singleMetric = meta.singleMetric;
+          if (meta.singleArea != null) state.singleArea = String(meta.singleArea);
+          if (meta.singleSchedule) state.singleSchedule = meta.singleSchedule;
+          if (meta.repArea != null) state.repArea = String(meta.repArea);
+          if (meta.repSchedule) state.repSchedule = meta.repSchedule;
+          if (typeof meta.glareEnabled === "boolean") state.glareEnabled = meta.glareEnabled;
+          if (Number.isFinite(Number(meta.glareDgpThr))) state.glareDgpThr = Number(meta.glareDgpThr);
+          if (Number.isFinite(Number(meta.glareLimitPct))) state.glareLimitPct = Number(meta.glareLimitPct);
+          if (meta.boardExportUi && typeof meta.boardExportUi === "object") {
+            state.boardExportUi = { ...DEFAULT_BOARD_EXPORT_UI, ...meta.boardExportUi };
+          }
+          syncSettingsInputsFromState();
+        }
+
+        if (savedFiles.length) {
+          updateStorageStatus(`Restoring ${savedFiles.length}...`);
+          const ordered = [...savedFiles].sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0) || a.fileName.localeCompare(b.fileName, undefined, { numeric: true }));
+          for (const rec of ordered) {
+            if (markPersisted) persistedFileKeys.add(rec.fileName);
+            try {
+              const parsed = rec.isBinary
+                ? parseCsrBuffer(rec.data, rec.fileName, rec.lastModified || 0)
+                : parseCsvText(rec.data, rec.fileName, rec.lastModified || 0);
+              if (parsed.kind === "csr-scene-ignored") continue;
+              if (!(rec.lastModified > 0)) parsed._missingIdbDate = true;
+              if (parsed.kind === "csr-glare" || parsed.kind === "csr-glare-hourly") {
+                const g = mergeOrPushGlare(parsed);
+                if (!state.activeGlareId) state.activeGlareId = g.id;
+              } else {
+                const r = mergeOrPushRun(parsed);
+                if (!state.activeRunId) state.activeRunId = r.id;
+              }
+            } catch {}
+          }
+          syncGlarePairings();
+
+          if (meta) {
+            const idByKey = new Map();
+            for (const r of state.runs) {
+              const rk = getRunStableKey(r);
+              if (rk) idByKey.set(rk, r.id);
+              const rm = (rk && meta.runsMeta?.[rk]) || meta.runsMeta?.[r.fileName] || meta.runsMeta?.[r.spatialFileName];
+              if (rm) {
+                if (rm.customRenamed && rm.displayName) { r.displayName = rm.displayName; r.customRenamed = true; }
+                if (typeof rm.checked === "boolean") r.checked = rm.checked;
+                if (!(r.lastModified > 0) && rm.lastModified > 0) r.lastModified = rm.lastModified;
+              }
+            }
+            for (const g of state.glareDatasets) {
+              const gk = g.guidHex || g.glareFileName || g.fileName;
+              const gm = gk && meta.glareMeta?.[gk];
+              if (gm) {
+                if (gm.customRenamed && gm.displayName) { g.displayName = gm.displayName; g.customRenamed = true; }
+                if (!(g.lastModified > 0) && gm.lastModified > 0) g.lastModified = gm.lastModified;
+              }
+            }
+            if (meta.activeRunKey && idByKey.has(meta.activeRunKey)) state.activeRunId = idByKey.get(meta.activeRunKey);
+            if (meta.cmpRefKey && idByKey.has(meta.cmpRefKey)) state.cmpRefId = idByKey.get(meta.cmpRefKey);
+            if (meta.fpRefKey && idByKey.has(meta.fpRefKey)) state.fpRefId = idByKey.get(meta.fpRefKey);
+            if (meta.monthlyRefKey && idByKey.has(meta.monthlyRefKey)) state.monthlyRefId = idByKey.get(meta.monthlyRefKey);
+            if (meta.carpetRefKey && idByKey.has(meta.carpetRefKey)) state.carpetRefId = idByKey.get(meta.carpetRefKey);
+            if (meta.activeGlareKey) {
+              const gFound = state.glareDatasets.find(g => (g.guidHex || g.glareFileName || g.fileName) === meta.activeGlareKey);
+              if (gFound) state.activeGlareId = gFound.id;
+            }
+            if (Array.isArray(meta.fpCustomTiles)) {
+              state.fpCustomTiles = meta.fpCustomTiles.map(t => ({
+                id: t.id || `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                runId: (t.runKey && idByKey.get(t.runKey)) || state.activeRunId || state.runs[0]?.id || null,
+                levelIdx: t.levelIdx ?? "0",
+                layer: t.layer || "all",
+                unit: t.unit || "all"
+              })).filter(t => t.runId);
+            }
+            if (Array.isArray(meta.cmpItems)) {
+              state.cmpItems = meta.cmpItems.map(c => ({
+                id: c.id || `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                runId: (c.runKey && idByKey.get(c.runKey)) || state.activeRunId || state.runs[0]?.id || null,
+                levelIdx: c.levelIdx ?? "all",
+                layer: c.layer || "all",
+                unit: c.unit || "all"
+              })).filter(c => c.runId);
+            }
+            if (Array.isArray(meta.savedUnits)) {
+              state.savedUnits = meta.savedUnits.map(u => {
+                const runId = (u.runKey && idByKey.get(u.runKey)) || null;
+                if (!runId) return null;
+                return {
+                  id: u.id || `su_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  name: String(u.name || "Saved unit"),
+                  runId,
+                  runKey: u.runKey,
+                  levelIdx: String(u.levelIdx ?? "all"),
+                  layer: String(u.layer || "all"),
+                  unit: String(u.unit || "all")
+                };
+              }).filter(Boolean);
+            }
+            if (Array.isArray(meta.savedBoards)) {
+              const validUIds = new Set(state.savedUnits.map(u => u.id));
+              state.savedBoards = meta.savedBoards.map(b => normalizeBoardObject(b, validUIds));
+            }
+            if (meta.activeTab && ["single", "floorplan", "compare", "report", "glare", "boards"].includes(meta.activeTab)) {
+              state.activeTab = meta.activeTab;
+            }
+          }
+          sortRunsAndGlare();
+        }
       }
 
       async function restoreLocalSession() {
         isRestoringSession = true;
         try {
           const meta = await loadSavedSessionMeta();
-          if (meta && meta.v === 1) {
-            if (meta.settings) state.settings = { ...DEFAULT_SETTINGS, ...meta.settings };
-            if (Number.isFinite(Number(meta.levelTolerance))) state.levelTolerance = Math.max(0, Math.min(10, Number(meta.levelTolerance)));
-            if (meta.fpMode) state.fpMode = meta.fpMode;
-            if (meta.fpLevel != null) state.fpLevel = String(meta.fpLevel);
-            if (meta.fpLayer != null) state.fpLayer = String(meta.fpLayer);
-            if (meta.fpUnit != null) state.fpUnit = String(meta.fpUnit);
-            if (meta.fpMetric) state.fpMetric = meta.fpMetric;
-            if (meta.fpPalette) state.fpPalette = meta.fpPalette;
-            if (typeof meta.fpShowWalls === "boolean") state.fpShowWalls = meta.fpShowWalls;
-            if (typeof meta.fpShowLabels === "boolean") state.fpShowLabels = meta.fpShowLabels;
-            if (typeof meta.fpShowSensors === "boolean") state.fpShowSensors = meta.fpShowSensors;
-            if (meta.fpSensorSize === "auto" || Number(meta.fpSensorSize) > 0) state.fpSensorSize = meta.fpSensorSize;
-            if (Number.isFinite(Number(meta.fpDay))) state.fpDay = Number(meta.fpDay);
-            if (Number.isFinite(Number(meta.fpHour))) state.fpHour = Number(meta.fpHour);
-            if (meta.cmpMode === "variants" || meta.cmpMode === "units") state.cmpMode = meta.cmpMode;
-            if (meta.cmpLevel != null) state.cmpLevel = String(meta.cmpLevel);
-            if (meta.cmpLayer != null) state.cmpLayer = String(meta.cmpLayer);
-            if (meta.cmpArea != null) state.cmpArea = String(meta.cmpArea);
-            if (meta.cmpSchedule) state.cmpSchedule = meta.cmpSchedule;
-            if (meta.cmpOverlayMetric) state.cmpOverlayMetric = meta.cmpOverlayMetric;
-            if (meta.cmpSortCol) state.cmpSortCol = meta.cmpSortCol;
-            if (meta.cmpSortDir === 1 || meta.cmpSortDir === -1) state.cmpSortDir = meta.cmpSortDir;
-            if (["name-asc", "age-desc", "age-asc"].includes(meta.runSort)) state.runSort = meta.runSort;
-            if (meta.singleMetric) state.singleMetric = meta.singleMetric;
-            if (meta.singleArea != null) state.singleArea = String(meta.singleArea);
-            if (meta.singleSchedule) state.singleSchedule = meta.singleSchedule;
-            if (meta.repArea != null) state.repArea = String(meta.repArea);
-            if (meta.repSchedule) state.repSchedule = meta.repSchedule;
-            if (typeof meta.glareEnabled === "boolean") state.glareEnabled = meta.glareEnabled;
-            if (Number.isFinite(Number(meta.glareDgpThr))) state.glareDgpThr = Number(meta.glareDgpThr);
-            if (Number.isFinite(Number(meta.glareLimitPct))) state.glareLimitPct = Number(meta.glareLimitPct);
-            if (meta.boardExportUi && typeof meta.boardExportUi === "object") {
-              state.boardExportUi = { ...DEFAULT_BOARD_EXPORT_UI, ...meta.boardExportUi };
-            }
-            syncSettingsInputsFromState();
-          }
-
           const savedFiles = await idbGetAllFiles();
-          if (savedFiles.length) {
-            updateStorageStatus(`Restoring ${savedFiles.length}...`);
-            savedFiles.sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0) || a.fileName.localeCompare(b.fileName, undefined, { numeric: true }));
-            for (const rec of savedFiles) {
-              persistedFileKeys.add(rec.fileName);
-              try {
-                const parsed = rec.isBinary
-                  ? parseCsrBuffer(rec.data, rec.fileName, rec.lastModified || 0)
-                  : parseCsvText(rec.data, rec.fileName, rec.lastModified || 0);
-                if (parsed.kind === "csr-scene-ignored") continue;
-                if (!(rec.lastModified > 0)) parsed._missingIdbDate = true;
-                if (parsed.kind === "csr-glare" || parsed.kind === "csr-glare-hourly") {
-                  const g = mergeOrPushGlare(parsed);
-                  if (!state.activeGlareId) state.activeGlareId = g.id;
-                } else {
-                  const r = mergeOrPushRun(parsed);
-                  if (!state.activeRunId) state.activeRunId = r.id;
-                }
-              } catch {}
-            }
-            syncGlarePairings();
-
-            // Re-apply saved run names, checked state, active run, custom tiles & compare items
-            if (meta) {
-              const idByKey = new Map();
-              for (const r of state.runs) {
-                const rk = getRunStableKey(r);
-                if (rk) idByKey.set(rk, r.id);
-                const rm = (rk && meta.runsMeta?.[rk]) || meta.runsMeta?.[r.fileName] || meta.runsMeta?.[r.spatialFileName];
-                if (rm) {
-                  if (rm.customRenamed && rm.displayName) { r.displayName = rm.displayName; r.customRenamed = true; }
-                  if (typeof rm.checked === "boolean") r.checked = rm.checked;
-                  if (!(r.lastModified > 0) && rm.lastModified > 0) r.lastModified = rm.lastModified;
-                }
-              }
-              for (const g of state.glareDatasets) {
-                const gk = g.guidHex || g.glareFileName || g.fileName;
-                const gm = gk && meta.glareMeta?.[gk];
-                if (gm) {
-                  if (gm.customRenamed && gm.displayName) { g.displayName = gm.displayName; g.customRenamed = true; }
-                  if (!(g.lastModified > 0) && gm.lastModified > 0) g.lastModified = gm.lastModified;
-                }
-              }
-              if (meta.activeRunKey && idByKey.has(meta.activeRunKey)) {
-                state.activeRunId = idByKey.get(meta.activeRunKey);
-              }
-              if (Array.isArray(meta.fpCustomTiles)) {
-                state.fpCustomTiles = meta.fpCustomTiles.map(t => ({
-                  id: t.id || `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                  runId: (t.runKey && idByKey.get(t.runKey)) || state.activeRunId || state.runs[0]?.id || null,
-                  levelIdx: t.levelIdx ?? "0",
-                  layer: t.layer || "all",
-                  unit: t.unit || "all"
-                })).filter(t => t.runId);
-              }
-              if (Array.isArray(meta.cmpItems)) {
-                state.cmpItems = meta.cmpItems.map(c => ({
-                  id: c.id || `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                  runId: (c.runKey && idByKey.get(c.runKey)) || state.activeRunId || state.runs[0]?.id || null,
-                  levelIdx: c.levelIdx ?? "all",
-                  layer: c.layer || "all",
-                  unit: c.unit || "all"
-                })).filter(c => c.runId);
-              }
-              if (Array.isArray(meta.savedUnits)) {
-                state.savedUnits = meta.savedUnits.map(u => {
-                  const runId = (u.runKey && idByKey.get(u.runKey)) || null;
-                  if (!runId) return null;
-                  return {
-                    id: u.id || `su_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                    name: String(u.name || "Saved unit"),
-                    runId,
-                    runKey: u.runKey,
-                    levelIdx: String(u.levelIdx ?? "all"),
-                    layer: String(u.layer || "all"),
-                    unit: String(u.unit || "all")
-                  };
-                }).filter(Boolean);
-              }
-              if (Array.isArray(meta.savedBoards)) {
-                const validUIds = new Set(state.savedUnits.map(u => u.id));
-                state.savedBoards = meta.savedBoards
-                  .map(b => normalizeBoardObject(b, validUIds))
-                  .filter(b => b.unitIds.length > 0);
-              }
-              if (meta.activeTab && ["single", "floorplan", "compare", "report", "glare", "boards"].includes(meta.activeTab)) {
-                state.activeTab = meta.activeTab;
-              }
-            }
-            sortRunsAndGlare();
-          }
+          await applySessionPayload(meta, savedFiles, { markPersisted: true });
         } finally {
           isRestoringSession = false;
           updateStorageStatus();
@@ -12902,10 +13086,177 @@
         }
       }
 
+      async function saveProjectZip() {
+        if (!state.runs.length && !state.glareDatasets.length && !state.savedUnits.length && !state.savedBoards.length) {
+          showNotice("Load at least one simulation run before saving a project.");
+          return;
+        }
+        const btn = $("btnSaveProject");
+        const origText = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "Packing..."; }
+        try {
+          const savedFiles = await idbGetAllFiles();
+          const storedByName = new Map(savedFiles.map(r => [r.fileName, r]));
+          const expectedFiles = new Set();
+          for (const r of state.runs) {
+            if (r.fileName) expectedFiles.add(r.fileName);
+            if (r.spatialFileName) expectedFiles.add(r.spatialFileName);
+          }
+          for (const g of state.glareDatasets) {
+            if (g.glareFileName) expectedFiles.add(g.glareFileName);
+            if (g.hourlyFileName) expectedFiles.add(g.hourlyFileName);
+          }
+          const missingFiles = [...expectedFiles].filter(fn => !storedByName.has(fn));
+          if (!savedFiles.length && expectedFiles.size > 0) {
+            throw new Error("Raw simulation files are unavailable in local browser storage (>250 MB cap or blocked storage).");
+          }
+
+          const enc = new TextEncoder();
+          const orderedFiles = [...savedFiles].sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0) || a.fileName.localeCompare(b.fileName, undefined, { numeric: true }));
+          const fileManifest = [];
+          const entries = [];
+          const usedPaths = new Set();
+
+          for (const rec of orderedFiles) {
+            const safeBase = String(rec.fileName || "file").replace(/[\\/]/g, "_");
+            let archivePath = `files/${safeBase}`;
+            let dupIdx = 2;
+            while (usedPaths.has(archivePath.toLowerCase())) {
+              archivePath = `files/${dupIdx++}_${safeBase}`;
+            }
+            usedPaths.add(archivePath.toLowerCase());
+            const bytes = rec.isBinary
+              ? (rec.data instanceof Uint8Array ? rec.data : new Uint8Array(rec.data))
+              : enc.encode(String(rec.data ?? ""));
+            fileManifest.push({
+              archivePath,
+              fileName: rec.fileName,
+              isBinary: Boolean(rec.isBinary),
+              lastModified: Number(rec.lastModified) || 0,
+              savedAt: Number(rec.savedAt) || 0
+            });
+            entries.push({ name: archivePath, data: bytes, lastModified: rec.lastModified || Date.now() });
+          }
+
+          const projectPayload = {
+            format: PROJECT_FORMAT,
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            session: serializeSessionState(),
+            files: fileManifest
+          };
+          entries.unshift({
+            name: "project.json",
+            data: enc.encode(JSON.stringify(projectPayload, null, 2)),
+            lastModified: Date.now()
+          });
+
+          const zipBlob = buildZipBlob(entries);
+          const d = new Date();
+          const pad = (n) => String(n).padStart(2, "0");
+          const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+          triggerDownload(`climatestudio_project_${stamp}.zip`, zipBlob);
+          updateStorageStatus(`Saved project (${fileManifest.length} files)`);
+          if (missingFiles.length) {
+            showNotice(`Project saved, excluding uncached file(s) (>250 MB limit): ${missingFiles.join(", ")}`);
+          }
+        } catch (err) {
+          showNotice(`Project save failed: ${err.message || err}`);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origText; }
+        }
+      }
+
+      async function loadParsedProjectArchive(entries) {
+        const projEntry = entries.find(e => e.name.toLowerCase() === "project.json");
+        if (!projEntry) return false;
+        let manifest;
+        try {
+          manifest = JSON.parse(new TextDecoder().decode(projEntry.data));
+        } catch {
+          throw new Error("Invalid project.json inside .zip archive.");
+        }
+        if (!manifest || manifest.format !== PROJECT_FORMAT || !manifest.session) {
+          return false;
+        }
+
+        const entryByPath = new Map(entries.map(e => [e.name.toLowerCase(), e]));
+        const dec = new TextDecoder();
+        const fileList = Array.isArray(manifest.files) ? manifest.files : [];
+        const restoredRecords = [];
+        for (const fMeta of fileList) {
+          const pathKey = String(fMeta.archivePath || `files/${fMeta.fileName || ""}`).toLowerCase();
+          const ze = entryByPath.get(pathKey);
+          if (!ze) throw new Error(`Project archive is missing ${fMeta.fileName || pathKey}.`);
+          const isBinary = typeof fMeta.isBinary === "boolean" ? fMeta.isBinary : /\.csr$/i.test(fMeta.fileName || ze.name);
+          const rawData = isBinary
+            ? ze.data.buffer.slice(ze.data.byteOffset, ze.data.byteOffset + ze.data.byteLength)
+            : dec.decode(ze.data);
+          restoredRecords.push({
+            fileName: fMeta.fileName || ze.name.split("/").pop(),
+            isBinary,
+            data: rawData,
+            lastModified: Number(fMeta.lastModified) || ze.lastModified || 0,
+            savedAt: Number(fMeta.savedAt) || restoredRecords.length + 1
+          });
+        }
+
+        isRestoringSession = true;
+        try {
+          resetWorkspaceMemory();
+          await idbClearAllFiles();
+          const markIds = [];
+          for (const rec of restoredRecords) {
+            const pRes = await idbPutFile(rec.fileName, rec.data, rec.isBinary, rec.lastModified);
+            if (pRes.ok) markIds.push(rec.fileName);
+          }
+          await applySessionPayload(manifest.session, restoredRecords, { markPersisted: false });
+          for (const fn of markIds) persistedFileKeys.add(fn);
+        } finally {
+          isRestoringSession = false;
+        }
+        await saveSessionNow();
+        updateStorageStatus();
+        switchTab(state.activeTab);
+        showNotice(`Loaded project: ${state.runs.length} runs, ${state.savedUnits.length} saved units, ${state.savedBoards.length} boards.`);
+        return true;
+      }
+
+      async function handleZipFile(file) {
+        const ab = await file.arrayBuffer();
+        const entries = await parseZipBuffer(ab);
+        const loadedAsProject = await loadParsedProjectArchive(entries);
+        if (loadedAsProject) return { isProject: true, extractedFiles: [] };
+
+        const extractedFiles = [];
+        for (const e of entries) {
+          if (e.name.startsWith("__MACOSX/") || e.name.includes("/__MACOSX/")) continue;
+          const baseName = e.name.split("/").pop();
+          if (!baseName || !/\.(csr|csv)$/i.test(baseName)) continue;
+          extractedFiles.push(new File([e.data], baseName, { lastModified: e.lastModified || file.lastModified || 0 }));
+        }
+        if (!extractedFiles.length) {
+          showNotice(`${file.name} does not contain a ClimateStudio project or .csr/.csv files.`);
+        }
+        return { isProject: false, extractedFiles };
+      }
+
       async function ingestFiles(fileList) {
-        const files = Array.from(fileList).filter(f => /\.(csr|csv)$/i.test(f.name));
+        const rawList = Array.from(fileList || []);
+        const zipFiles = rawList.filter(f => /\.zip$/i.test(f.name));
+        let files = rawList.filter(f => /\.(csr|csv)$/i.test(f.name));
+        for (const zf of zipFiles) {
+          try {
+            const zRes = await handleZipFile(zf);
+            if (zRes.extractedFiles.length) files.push(...zRes.extractedFiles);
+            else if (zRes.isProject && !files.length && zipFiles.length === 1) return;
+          } catch (err) {
+            showNotice(`Could not read ${zf.name}: ${err.message || err}`);
+            if (!files.length) return;
+          }
+        }
         if (!files.length) {
-          showNotice("No .csr or .csv files found in the selection.");
+          if (!zipFiles.length) showNotice("No .csr, .csv, or .zip project files found in the selection.");
           return;
         }
         files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -13033,9 +13384,13 @@
       $("emptySelectFiles").addEventListener("click", () => $("fileInput").click());
       $("btnAddFolder").addEventListener("click", () => $("folderInput").click());
       $("emptySelectFolder").addEventListener("click", () => $("folderInput").click());
+      $("btnLoadProject").addEventListener("click", () => $("projectInput").click());
+      $("emptyLoadProject").addEventListener("click", () => $("projectInput").click());
+      $("btnSaveProject").addEventListener("click", () => saveProjectZip());
 
       $("fileInput").addEventListener("change", (e) => { ingestFiles(e.target.files); e.target.value = ""; });
       $("folderInput").addEventListener("change", (e) => { ingestFiles(e.target.files); e.target.value = ""; });
+      $("projectInput").addEventListener("change", (e) => { if (e.target.files?.length) ingestFiles(e.target.files); e.target.value = ""; });
 
       let dragDepth = 0;
       window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; $("dropzone").classList.add("drag-active"); });
@@ -13059,13 +13414,7 @@
       });
       $("btnSelectAll").addEventListener("click", () => { state.runs.forEach(r => { r.checked = true; }); scheduleSessionSave(); renderAll(); });
       $("btnClearRuns").addEventListener("click", () => {
-        state.runs = []; state.glareDatasets = []; state.activeRunId = null; state.activeGlareId = null;
-        state.cmpRefId = null; state.fpRefId = null; state.monthlyRefId = null; state.carpetRefId = null;
-        state.fpCustomTiles = []; state.cmpItems = [];
-        state.savedUnits = []; state.savedBoards = []; state.activeBoard = null;
-        expandedBoardIds.clear();
-        state.glareEnabled = false;
-        state.selectedDaylightSensor = null; state.selectedGlareSensor = null;
+        resetWorkspaceMemory();
         idbClearAllFiles();
         scheduleSessionSave();
         renderAll();
@@ -13386,10 +13735,24 @@
       const updateActiveBoard = (fn) => {
         if (!state.activeBoard) return;
         fn(state.activeBoard);
+        syncActiveBoardToSaved();
         renderBoardsView();
       };
-      $("boardTitleInput").addEventListener("input", (e) => { if (state.activeBoard) { state.activeBoard.title = e.target.value; renderBoardPreviewCanvas(state.activeBoard, buildBoardRows(state.activeBoard)); } });
-      $("boardSubtitleInput").addEventListener("input", (e) => { if (state.activeBoard) { state.activeBoard.subtitle = e.target.value; renderBoardPreviewCanvas(state.activeBoard, buildBoardRows(state.activeBoard)); } });
+      $("boardTitleInput").addEventListener("input", (e) => {
+        if (!state.activeBoard) return;
+        state.activeBoard.title = e.target.value;
+        syncActiveBoardToSaved();
+        const activeTitleEl = document.querySelector("#savedBoardsGrid .board-card.active .board-card-title");
+        if (activeTitleEl) activeTitleEl.textContent = (state.activeBoard.title || "").trim() || autoBoardTitle(state.activeBoard);
+        renderBoardPreviewCanvas(state.activeBoard, buildBoardRows(state.activeBoard));
+      });
+      $("boardSubtitleInput").addEventListener("input", (e) => {
+        if (!state.activeBoard) return;
+        state.activeBoard.subtitle = e.target.value;
+        syncActiveBoardToSaved();
+        renderBoardPreviewCanvas(state.activeBoard, buildBoardRows(state.activeBoard));
+      });
+      window.addEventListener("pagehide", () => { if (!isRestoringSession) saveSessionNow(); });
       $("btnBoardSave").addEventListener("click", () => saveActiveBoard(false));
       $("btnBoardSaveAsNew").addEventListener("click", () => saveActiveBoard(true));
       $("btnBoardClose").addEventListener("click", () => closeActiveBoard());
