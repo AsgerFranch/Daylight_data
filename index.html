@@ -1293,6 +1293,38 @@
     .board-card-title { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.3; word-break: break-word; }
     .board-card-meta { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
     .board-card-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .board-dropdown-btn { margin-left: auto; }
+    .board-units-dropdown {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+    }
+    .board-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-primary);
+      padding: 3px 4px;
+      border-radius: 5px;
+    }
+    .board-dropdown-item:hover { background: var(--bg-page); }
+    .board-dropdown-item-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .board-dropdown-item-kpi {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
 
     .board-editor-bar {
       display: flex;
@@ -1365,7 +1397,8 @@
       display: block;
       max-width: 100%;
       height: auto;
-      border: 1px solid var(--hairline-strong);
+      border: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
       border-radius: 6px;
       background: #ffffff;
     }
@@ -2382,7 +2415,7 @@
           <div class="panel-head">
             <div>
               <h2 class="panel-title">Saved Units (<span id="savedUnitCount" class="mono">0</span>)</h2>
-              <span class="panel-sub">Click saved units to include them in the active combination · double-click a name to rename</span>
+              <span id="savedUnitSub" class="panel-sub">Click a saved unit to add it to the active combination · double-click a name to rename</span>
             </div>
             <div class="panel-head-right">
               <button id="btnToggleUnitPicker" class="btn-xs" type="button">+ Pick unit</button>
@@ -2559,6 +2592,20 @@
                 <input id="boardWidthSlider" class="ctrl-slider" type="range" min="520" max="1400" step="20" value="960" />
                 <span id="boardWidthLabel" class="mono ctrl-val">960px</span>
               </div>
+            </div>
+          </div>
+
+          <div class="board-section-row">
+            <div class="controls-left">
+              <span class="ctrl-k">Export UI</span>
+              <button id="btnBoardUiHeaderMeta" class="pill-toggle active" type="button" title="Toggle top-right summary text (e.g. 2 units · Useful Daylight · Annual)">Top-right meta</button>
+              <button id="btnBoardUiBoxes" class="pill-toggle active" type="button" title="Toggle gray outline boxes and divider lines">Boxes</button>
+              <button id="btnBoardUiPlanHeader" class="pill-toggle active" type="button" title="Toggle floorplan header and Custom Selection bar">Plan header</button>
+              <button id="btnBoardUiNorth" class="pill-toggle active" type="button" title="Toggle North arrow">North arrow</button>
+              <button id="btnBoardUiTileTitles" class="pill-toggle active" type="button" title="Toggle unit titles on floorplan tiles">Tile titles</button>
+              <button id="btnBoardUiTileMetrics" class="pill-toggle active" type="button" title="Toggle KPI readouts on floorplan tiles">Tile KPIs</button>
+              <button id="btnBoardUiScaleBar" class="pill-toggle active" type="button" title="Toggle physical scale bar">Scale bar</button>
+              <button id="btnBoardUiLegend" class="pill-toggle active" type="button" title="Toggle colorbar or threshold legend">Legend</button>
             </div>
           </div>
 
@@ -7885,11 +7932,11 @@
         return totalW;
       }
 
-      function renderSpatialSubpanel({ ctx, box, run, level, levelData, spec, isDiff, maxAbsDiff, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", showBadge = true, showTitle = true, T }) {
+      function renderSpatialSubpanel({ ctx, box, run, level, levelData, spec, isDiff, maxAbsDiff, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", showBadge = true, showTitle = true, showScaleBar = true, allowSensorSelection = true, T }) {
         const { pts, maxH, bounds } = levelData;
         if (!pts.length) return null;
 
-        const innerPad = { top: showTitle ? (showBadge ? 18 : 14) : 4, right: 6, bottom: 13, left: 6 };
+        const innerPad = { top: (showTitle || showBadge) ? (showBadge ? 18 : 14) : 4, right: 6, bottom: showScaleBar ? 13 : 4, left: 6 };
         const aw = Math.max(40, box.w - innerPad.left - innerPad.right);
         const ah = Math.max(40, box.h - innerPad.top - innerPad.bottom);
 
@@ -8119,7 +8166,7 @@
 
         // Highlight clicked sensor when inspecting Selected Run / Custom View
         const selD = state.selectedDaylightSensor;
-        if (!isDiff && selD && selD.runId === run.id && (state.fpMode === "levels" || state.fpMode === "custom")) {
+        if (allowSensorSelection && !isDiff && selD && selD.runId === run.id && (state.fpMode === "levels" || state.fpMode === "custom")) {
           const hitPt = pts.find(pt => pt.sensorIdx === selD.sensorIdx);
           if (hitPt) {
             const hx = w2sX(hitPt.x), hy = w2sY(hitPt.y);
@@ -8146,7 +8193,7 @@
         ctx.restore();
 
         // Subpanel Title & Prominent Clean Metric Readout (no box/background fill)
-        if (showTitle) {
+        if (showTitle || showBadge) {
           let statW = 0;
           if (showBadge) {
             const subSummary = computeSpatialMetricSummary(pts, spec, isDiff);
@@ -8155,40 +8202,44 @@
             });
           }
 
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = T.textSecondary;
-          ctx.font = '600 11px "Segoe UI", sans-serif';
-          let subTitle = box.title || level.shortLabel;
-          const maxTitleW = Math.max(40, box.w - innerPad.left - innerPad.right - (statW > 0 ? statW + 10 : 4));
-          if (ctx.measureText(subTitle).width > maxTitleW) {
-            while (subTitle.length > 4 && ctx.measureText(subTitle + "...").width > maxTitleW) {
-              subTitle = subTitle.slice(0, -1);
+          if (showTitle) {
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = T.textSecondary;
+            ctx.font = '600 11px "Segoe UI", sans-serif';
+            let subTitle = box.title || level.shortLabel;
+            const maxTitleW = Math.max(40, box.w - innerPad.left - innerPad.right - (statW > 0 ? statW + 10 : 4));
+            if (ctx.measureText(subTitle).width > maxTitleW) {
+              while (subTitle.length > 4 && ctx.measureText(subTitle + "...").width > maxTitleW) {
+                subTitle = subTitle.slice(0, -1);
+              }
+              subTitle += "...";
             }
-            subTitle += "...";
+            ctx.fillText(subTitle, box.x + innerPad.left, box.y + 8);
           }
-          ctx.fillText(subTitle, box.x + innerPad.left, box.y + 8);
         }
 
         // Physical metric scale bar (compact bottom-left of subpanel)
-        const targetBarPx = Math.min(80, drawW * 0.22);
-        const rawMeters = targetBarPx / scale;
-        const niceSteps = [0.5, 1, 2, 5, 10, 20, 50];
-        let barM = niceSteps[0];
-        for (const s of niceSteps) if (s <= rawMeters * 1.15) barM = s;
-        const barPx = barM * scale;
-        const sbX = box.x + innerPad.left;
-        const sbY = box.y + box.h - 4;
-        ctx.strokeStyle = T.textPrimary;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(sbX, sbY - 3); ctx.lineTo(sbX, sbY); ctx.lineTo(sbX + barPx, sbY); ctx.lineTo(sbX + barPx, sbY - 3);
-        ctx.stroke();
-        ctx.textAlign = "left";
-        ctx.textBaseline = "bottom";
-        ctx.fillStyle = T.textSecondary;
-        ctx.font = '9.5px "Cascadia Mono", Consolas, monospace';
-        ctx.fillText(`${barM} m`, sbX + barPx + 5, sbY + 2);
+        if (showScaleBar) {
+          const targetBarPx = Math.min(80, drawW * 0.22);
+          const rawMeters = targetBarPx / scale;
+          const niceSteps = [0.5, 1, 2, 5, 10, 20, 50];
+          let barM = niceSteps[0];
+          for (const s of niceSteps) if (s <= rawMeters * 1.15) barM = s;
+          const barPx = barM * scale;
+          const sbX = box.x + innerPad.left;
+          const sbY = box.y + box.h - 4;
+          ctx.strokeStyle = T.textPrimary;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sbX, sbY - 3); ctx.lineTo(sbX, sbY); ctx.lineTo(sbX + barPx, sbY); ctx.lineTo(sbX + barPx, sbY - 3);
+          ctx.stroke();
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillStyle = T.textSecondary;
+          ctx.font = '9.5px "Cascadia Mono", Consolas, monospace';
+          ctx.fillText(`${barM} m`, sbX + barPx + 5, sbY + 2);
+        }
 
         return { box, ox, oy, drawW, drawH, scale, bounds, cellSz, bins, pts, level, run, s2wX, s2wY, isDiff, spec };
       }
@@ -8476,7 +8527,7 @@
         return out.length ? out : baseLevels;
       }
 
-      function computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, customCols = "auto", w, measureCtx }) {
+      function computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, customCols = "auto", showPlanHeader = true, showNorth = true, showLegend = true, w, measureCtx }) {
         const spatialRuns = (runs || []).filter(r => r.spatial && r.spatial.areas && r.spatial.areas.length);
         const primaryRun = (activeRun && activeRun.spatial) ? activeRun : spatialRuns[0];
         const areaW = Math.max(100, w - 16);
@@ -8494,7 +8545,9 @@
             ? Math.min(n, parsedCols)
             : (n <= 1 ? 1 : (n === 2 || n === 4 ? 2 : 3));
           const rowsN = Math.ceil(n / cols);
-          const fpHeight = rowsN === 1 ? (n === 1 ? 460 : 420) : Math.min(1800, 96 + rowsN * 330);
+          const baseFpH = rowsN === 1 ? (n === 1 ? 460 : 420) : Math.min(1800, 96 + rowsN * 330);
+          const chromeSave = (!showPlanHeader ? (showNorth ? 26 : 44) : 0) + (!showLegend ? 34 : 0);
+          const fpHeight = Math.max(180, baseFpH - chromeSave);
           return {
             spatialRuns,
             primaryRun,
@@ -8641,13 +8694,13 @@
         };
       }
 
-      function renderFloorplanGraphic({ ctx, w, h, runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, customCols = "auto", customHeaderTitle = null, metric, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", dayIdx, hourIdx }) {
+      function renderFloorplanGraphic({ ctx, w, h, runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, customCols = "auto", customHeaderTitle = null, metric, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", dayIdx, hourIdx, showPlanHeader = true, showNorth = true, showBoxes = true, showTileTitles = true, showTileMetrics = true, showScaleBar = true, showLegend = true, allowSensorSelection = true }) {
         const T = getThemePalette();
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = T.plotBg;
         ctx.fillRect(0, 0, w, h);
 
-        const layoutSpec = computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey, unitKey, customTiles, customCols, w, measureCtx: ctx });
+        const layoutSpec = computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey, unitKey, customTiles, customCols, showPlanHeader, showNorth, showLegend, w, measureCtx: ctx });
         const { spatialRuns, primaryRun, variantSpec, topSpec, customSpec } = layoutSpec;
 
         if (!primaryRun) {
@@ -8676,42 +8729,51 @@
         const isDiff = mode === "diff" && baseRun && baseRun.spatial && baseRun.id !== primaryRun.id;
         const spec = computeFloorplanMetricSpec(metric, dayIdx, hourIdx);
 
-        const pad = { top: 32, right: 8, bottom: 42, left: 8 };
+        const pad = {
+          top: showPlanHeader ? 32 : (showNorth ? 24 : 4),
+          right: 8,
+          bottom: showLegend ? 42 : (showBoxes ? 8 : 4),
+          left: 8
+        };
         const areaW = Math.max(100, w - pad.left - pad.right);
         const areaH = Math.max(100, h - pad.top - pad.bottom);
 
         // Header line + North arrow
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillStyle = T.textPrimary;
-        ctx.font = '600 13px "Segoe UI", sans-serif';
-        const headerTitle = isDiff
-          ? `${spec.label} · Spatial Difference (${primaryRun.displayName} − ${baseRun.displayName})`
-          : (mode === "variants"
-            ? `${spec.label} · Small Multiples Comparison`
-            : (mode === "custom"
-              ? `${spec.label} · ${customHeaderTitle || "Custom Multi-Tile View"}`
-              : `${spec.label} · ${primaryRun.displayName}`));
-        ctx.fillText(headerTitle, pad.left, 8);
+        if (showPlanHeader) {
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = T.textPrimary;
+          ctx.font = '600 13px "Segoe UI", sans-serif';
+          const headerTitle = isDiff
+            ? `${spec.label} · Spatial Difference (${primaryRun.displayName} − ${baseRun.displayName})`
+            : (mode === "variants"
+              ? `${spec.label} · Small Multiples Comparison`
+              : (mode === "custom"
+                ? `${spec.label} · ${customHeaderTitle || "Custom Multi-Tile View"}`
+                : `${spec.label} · ${primaryRun.displayName}`));
+          ctx.fillText(headerTitle, pad.left, 8);
+        }
 
         // North indicator (top right)
-        const ncx = w - pad.right - 12, ncy = 15;
-        ctx.strokeStyle = T.textPrimary;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(ncx, ncy + 8); ctx.lineTo(ncx, ncy - 8);
-        ctx.moveTo(ncx - 4, ncy - 4); ctx.lineTo(ncx, ncy - 8); ctx.lineTo(ncx + 4, ncy - 4);
-        ctx.stroke();
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = T.textSecondary;
-        ctx.font = '600 10.5px "Cascadia Mono", Consolas, monospace';
-        ctx.fillText("N", ncx - 9, ncy);
+        if (showNorth) {
+          const ncx = w - pad.right - 12, ncy = showPlanHeader ? 15 : 12;
+          ctx.strokeStyle = T.textPrimary;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(ncx, ncy + 8); ctx.lineTo(ncx, ncy - 8);
+          ctx.moveTo(ncx - 4, ncy - 4); ctx.lineTo(ncx, ncy - 8); ctx.lineTo(ncx + 4, ncy - 4);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = T.textSecondary;
+          ctx.font = '600 10.5px "Cascadia Mono", Consolas, monospace';
+          ctx.fillText("N", ncx - 9, ncy);
+        }
 
         const groups = [];
         const panels = [];
         const panelsHit = [];
-        const groupHdrH = 22;
+        const groupHdrH = showPlanHeader ? 22 : (showBoxes ? 6 : 0);
 
         if (mode === "custom") {
           const { resolvedTiles, cols, rowsN } = customSpec;
@@ -8885,48 +8947,52 @@
         // Render each coherent simulation group container + all levels inside it (no tinted header strip or boxes behind header text)
         for (const grp of groups) {
           const { gx, gy, gw, gh } = { gx: grp.gBox.x, gy: grp.gBox.y, gw: grp.gBox.w, gh: grp.gBox.h };
-          traceRoundedRect(ctx, gx + 0.5, gy + 0.5, gw - 1, gh - 1, 7);
-          ctx.fillStyle = T.cardBg;
-          ctx.fill();
-          ctx.strokeStyle = "#d4d4d8";
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-
-          // Prominent clean overall simulation metric readout on the right (plain bold text, no pill box)
-          const allGrpPts = [];
-          for (const it of grp.items) {
-            for (const pt of it.lData.pts) allGrpPts.push(pt);
+          if (showBoxes) {
+            traceRoundedRect(ctx, gx + 0.5, gy + 0.5, gw - 1, gh - 1, 7);
+            ctx.fillStyle = T.cardBg;
+            ctx.fill();
+            ctx.strokeStyle = "#d4d4d8";
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
           }
-          const grpSummary = computeSpatialMetricSummary(allGrpPts, spec, isDiff);
-          const hdrCy = gy + 12;
-          const grpStatW = drawMetricText(ctx, grpSummary, gx + gw - 10, hdrCy, {
-            fontSize: 13,
-            prefix: grp.items.length > 1 ? "Total " : ""
-          });
 
-          // Group title + swatch + level count on left (plain clean typography, no background color)
-          const swX = gx + 10;
-          ctx.beginPath();
-          ctx.arc(swX + 4, hdrCy, 4, 0, Math.PI * 2);
-          ctx.fillStyle = getRunStrokeColor(grp.run);
-          ctx.fill();
-
-          const unitWord = grp.itemUnitLabel || "levels";
-          const lvlNote = grp.items.length > 1 ? ` · ${grp.items.length} ${unitWord}` : "";
-          ctx.font = '600 12.5px "Segoe UI", sans-serif';
-          ctx.fillStyle = T.textPrimary;
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          const maxGrpTitleW = Math.max(50, gw - grpStatW - 40);
-          let titleTxt = grp.headerTitle + lvlNote;
-          if (ctx.measureText(titleTxt).width > maxGrpTitleW) {
-            let baseT = grp.headerTitle;
-            while (baseT.length > 4 && ctx.measureText(baseT + "..." + lvlNote).width > maxGrpTitleW) {
-              baseT = baseT.slice(0, -1);
+          if (showPlanHeader) {
+            // Prominent clean overall simulation metric readout on the right (plain bold text, no pill box)
+            const allGrpPts = [];
+            for (const it of grp.items) {
+              for (const pt of it.lData.pts) allGrpPts.push(pt);
             }
-            titleTxt = baseT + "..." + lvlNote;
+            const grpSummary = computeSpatialMetricSummary(allGrpPts, spec, isDiff);
+            const hdrCy = gy + 12;
+            const grpStatW = drawMetricText(ctx, grpSummary, gx + gw - 10, hdrCy, {
+              fontSize: 13,
+              prefix: grp.items.length > 1 ? "Total " : ""
+            });
+
+            // Group title + swatch + level count on left (plain clean typography, no background color)
+            const swX = gx + 10;
+            ctx.beginPath();
+            ctx.arc(swX + 4, hdrCy, 4, 0, Math.PI * 2);
+            ctx.fillStyle = getRunStrokeColor(grp.run);
+            ctx.fill();
+
+            const unitWord = grp.itemUnitLabel || "levels";
+            const lvlNote = grp.items.length > 1 ? ` · ${grp.items.length} ${unitWord}` : "";
+            ctx.font = '600 12.5px "Segoe UI", sans-serif';
+            ctx.fillStyle = T.textPrimary;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            const maxGrpTitleW = Math.max(50, gw - grpStatW - 40);
+            let titleTxt = grp.headerTitle + lvlNote;
+            if (ctx.measureText(titleTxt).width > maxGrpTitleW) {
+              let baseT = grp.headerTitle;
+              while (baseT.length > 4 && ctx.measureText(baseT + "..." + lvlNote).width > maxGrpTitleW) {
+                baseT = baseT.slice(0, -1);
+              }
+              titleTxt = baseT + "..." + lvlNote;
+            }
+            ctx.fillText(titleTxt, swX + 14, hdrCy);
           }
-          ctx.fillText(titleTxt, swX + 14, hdrCy);
 
           // Single Run / Diff: Level row + Layers & Materials directly under "Level 1"
           if (grp.topLayout) {
@@ -8959,17 +9025,19 @@
           // All Variants: Left-side Materials column + clean vertical divider
           if (grp.sideW > 0 && grp.sideLayout) {
             drawSideMaterialsColumn(ctx, grp.sideLayout, gx + 10, gy + groupHdrH + 3, T);
-            const divX = Math.round(gx + grp.sideW + 4) + 0.5;
-            ctx.strokeStyle = T.plotGrid;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(divX, gy + groupHdrH + 4);
-            ctx.lineTo(divX, gy + gh - 6);
-            ctx.stroke();
+            if (showBoxes) {
+              const divX = Math.round(gx + grp.sideW + 4) + 0.5;
+              ctx.strokeStyle = T.plotGrid;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(divX, gy + groupHdrH + 4);
+              ctx.lineTo(divX, gy + gh - 6);
+              ctx.stroke();
+            }
           }
 
           // Soft internal dividers between levels inside the same simulation container
-          if (grp.cols > 1 || grp.rowsN > 1) {
+          if (showBoxes && (grp.cols > 1 || grp.rowsN > 1)) {
             const firstBox = grp.items[0].box;
             const innerY0 = firstBox.y + 4;
             const innerY1 = gy + gh - 6;
@@ -9001,8 +9069,10 @@
               showSensors,
               showLabels,
               sensorSize,
-              showBadge: grp.items.length > 1,
-              showTitle: p.box.showTitle !== false,
+              showBadge: showTileMetrics && (grp.items.length > 1 || !showPlanHeader),
+              showTitle: showTileTitles && p.box.showTitle !== false,
+              showScaleBar,
+              allowSensorSelection,
               T
             });
             if (hit) panelsHit.push(hit);
@@ -9010,7 +9080,8 @@
         }
 
         // Bottom Legend: binary/sDA+ASE/UDI swatches OR continuous/diverging colorbar
-        const legY = h - 22;
+        if (showLegend) {
+          const legY = h - 22;
         if (!isDiff && (spec.renderStyle === "binary_sda_ase" || spec.renderStyle === "binary_sda" || spec.renderStyle === "binary_ase" || spec.renderStyle === "udi_glyphs")) {
           let totPts = 0, passCnt = 0, passOkCnt = 0, passAseCnt = 0, failAseCnt = 0, failOkCnt = 0;
           let sE = 0, sA = 0, sS = 0, sF = 0;
@@ -9105,6 +9176,7 @@
             ctx.textAlign = f === 0 ? "left" : (f === 1 ? "right" : "center");
             ctx.fillText(txt, cbX + f * cbW, cbY + cbH + 5);
           }
+        }
         }
 
         return { panels: panelsHit, spec, isDiff, maxAbsDiff, primaryRun, baseRun };
@@ -10996,6 +11068,7 @@
       }
 
       let editingSavedUnitId = null;
+      const expandedBoardIds = new Set();
 
       function pruneSavedUnitsForRemovedRun(runId) {
         const removedIds = new Set(state.savedUnits.filter(u => u.runId === runId).map(u => u.id));
@@ -11072,6 +11145,14 @@
           sensorSize: state.fpSensorSize ?? "auto",
           cols: "auto",
           showTitle: true,
+          showHeaderMeta: true,
+          showBoxes: true,
+          showPlanHeader: true,
+          showNorth: true,
+          showTileTitles: true,
+          showTileMetrics: true,
+          showScaleBar: true,
+          showLegend: true,
           showPlan: true,
           showKpi: true,
           showUdiBars: false,
@@ -11106,6 +11187,14 @@
           sensorSize: raw?.sensorSize === "auto" || Number(raw?.sensorSize) > 0 ? raw.sensorSize : "auto",
           cols: ["auto", "1", "2", "3", "4"].includes(String(raw?.cols)) ? String(raw.cols) : "auto",
           showTitle: typeof raw?.showTitle === "boolean" ? raw.showTitle : true,
+          showHeaderMeta: typeof raw?.showHeaderMeta === "boolean" ? raw.showHeaderMeta : true,
+          showBoxes: typeof raw?.showBoxes === "boolean" ? raw.showBoxes : true,
+          showPlanHeader: typeof raw?.showPlanHeader === "boolean" ? raw.showPlanHeader : true,
+          showNorth: typeof raw?.showNorth === "boolean" ? raw.showNorth : true,
+          showTileTitles: typeof raw?.showTileTitles === "boolean" ? raw.showTileTitles : true,
+          showTileMetrics: typeof raw?.showTileMetrics === "boolean" ? raw.showTileMetrics : true,
+          showScaleBar: typeof raw?.showScaleBar === "boolean" ? raw.showScaleBar : true,
+          showLegend: typeof raw?.showLegend === "boolean" ? raw.showLegend : true,
           showPlan: typeof raw?.showPlan === "boolean" ? raw.showPlan : true,
           showKpi: typeof raw?.showKpi === "boolean" ? raw.showKpi : true,
           showUdiBars: Boolean(raw?.showUdiBars),
@@ -11211,6 +11300,7 @@
       }
 
       function deleteSavedBoard(boardId) {
+        expandedBoardIds.delete(boardId);
         state.savedBoards = state.savedBoards.filter(b => b.id !== boardId);
         if (state.activeBoard && state.activeBoard.editingId === boardId) {
           state.activeBoard.editingId = null;
@@ -11311,6 +11401,9 @@
               unitKey: "all",
               customTiles: spatialTiles,
               customCols: board.cols || "auto",
+              showPlanHeader: board.showPlanHeader !== false,
+              showNorth: board.showNorth !== false,
+              showLegend: board.showLegend !== false,
               w: innerW,
               measureCtx
             }).fpHeight;
@@ -11500,7 +11593,7 @@
         const metricSpec = computeFloorplanMetricSpec(board.metric, board.dayIdx, board.hourIdx);
 
         spec.sections.forEach((sec, sIdx) => {
-          if (sIdx > 0) {
+          if (sIdx > 0 && board.showBoxes !== false) {
             const divY = Math.round(sec.y - 7) + 0.5;
             ctx.strokeStyle = T.plotGrid;
             ctx.lineWidth = 1;
@@ -11520,11 +11613,13 @@
             ctx.font = '600 17px "Segoe UI", sans-serif';
             ctx.fillText((board.title || "").trim() || autoBoardTitle(board), 0, 0);
 
-            ctx.textAlign = "right";
-            ctx.fillStyle = T.textMuted;
-            ctx.font = '11px "Cascadia Mono", Consolas, monospace';
-            const metaTxt = `${rows.length} ${rows.length === 1 ? "unit" : "units"} · ${metricSpec.label} · ${boardScheduleLabel(board.schedule)}`;
-            ctx.fillText(metaTxt, spec.innerW, 4);
+            if (board.showHeaderMeta !== false) {
+              ctx.textAlign = "right";
+              ctx.fillStyle = T.textMuted;
+              ctx.font = '11px "Cascadia Mono", Consolas, monospace';
+              const metaTxt = `${rows.length} ${rows.length === 1 ? "unit" : "units"} · ${metricSpec.label} · ${boardScheduleLabel(board.schedule)}`;
+              ctx.fillText(metaTxt, spec.innerW, 4);
+            }
 
             if (board.subtitle && board.subtitle.trim()) {
               ctx.textAlign = "left";
@@ -11557,7 +11652,15 @@
                 showLabels: board.showLabels,
                 sensorSize: board.sensorSize,
                 dayIdx: board.dayIdx,
-                hourIdx: board.hourIdx
+                hourIdx: board.hourIdx,
+                showPlanHeader: board.showPlanHeader !== false,
+                showNorth: board.showNorth !== false,
+                showBoxes: board.showBoxes !== false,
+                showTileTitles: board.showTileTitles !== false,
+                showTileMetrics: board.showTileMetrics !== false,
+                showScaleBar: board.showScaleBar !== false,
+                showLegend: board.showLegend !== false,
+                allowSensorSelection: false
               });
             } else {
               ctx.fillStyle = T.textMuted;
@@ -11804,31 +11907,44 @@
         updateBoardsTabBadge();
         syncBoardUnitPicker();
 
-        // 1. Saved Units Library
-        $("savedUnitCount").textContent = String(state.savedUnits.length);
+        // 1. Saved Units Library (shows unassigned units; assigned units live in their combination dropdowns)
+        const activeIds = new Set(state.activeBoard?.unitIds || []);
+        const assignedIds = new Set(activeIds);
+        for (const sb of state.savedBoards) {
+          if (state.activeBoard && state.activeBoard.editingId === sb.id) continue;
+          for (const uid of (sb.unitIds || [])) assignedIds.add(uid);
+        }
+        const availableUnits = state.savedUnits.filter(u => !assignedIds.has(u.id));
+        const inBoardsCount = state.savedUnits.length - availableUnits.length;
+
+        $("savedUnitCount").textContent = String(availableUnits.length);
+        $("savedUnitSub").textContent = inBoardsCount > 0
+          ? `${availableUnits.length} available · ${inBoardsCount} in boards (open a combination's Units ▾ dropdown to reuse)`
+          : "Click a saved unit to add it to the active combination · double-click a name to rename";
+
         const suGrid = $("savedUnitsGrid");
         suGrid.innerHTML = "";
-        const activeIds = new Set(state.activeBoard?.unitIds || []);
 
         if (!state.savedUnits.length) {
           suGrid.innerHTML = `<div class="board-empty-hint" style="grid-column:1/-1;">No saved units yet. Go to <strong>Spatial Floorplan</strong>, choose a run, level, and unit, and click <strong>+ Save unit</strong> — or click <strong>+ Pick unit</strong> above.</div>`;
+        } else if (!availableUnits.length) {
+          suGrid.innerHTML = `<div class="board-empty-hint" style="grid-column:1/-1;">All ${state.savedUnits.length} saved units are currently used in combinations below. Click a combination's <strong>Units ▾</strong> dropdown to reuse any unit.</div>`;
         } else {
-          for (const su of state.savedUnits) {
+          for (const su of availableUnits) {
             const run = state.runs.find(r => r.id === su.runId);
             if (!run) continue;
             const rawAk = buildScopeAreaKey(su.levelIdx, su.layer, su.unit);
             const ak = sanitizeAreaKeyForRun(run, rawAk);
             const k = computeViewData(run, ak, "annual").kpis;
-            const selected = activeIds.has(su.id);
 
             const chip = document.createElement("div");
-            chip.className = `su-chip${selected ? " selected" : ""}`;
-            chip.title = `${su.name} (${run.displayName}) · Click to toggle in active combination`;
+            chip.className = "su-chip";
+            chip.title = `${su.name} (${run.displayName}) · Click to add to active combination`;
 
             const chk = document.createElement("input");
             chk.type = "checkbox";
             chk.className = "run-check";
-            chk.checked = selected;
+            chk.checked = false;
             chk.addEventListener("click", (e) => { e.stopPropagation(); toggleUnitInActiveBoard(su.id); });
 
             const body = document.createElement("div");
@@ -11904,6 +12020,7 @@
         } else {
           for (const b of state.savedBoards) {
             const isOpen = state.activeBoard && state.activeBoard.editingId === b.id;
+            const isExpanded = expandedBoardIds.has(b.id);
             const spec = computeFloorplanMetricSpec(b.metric, b.dayIdx, b.hourIdx);
             const parts = [];
             if (b.showPlan) parts.push("Plan");
@@ -11937,7 +12054,67 @@
             actRow.appendChild(mkBtn("PNG", "btn-xs", "Export this combination as 3x PNG", () => exportSingleBoard(b, "png")));
             actRow.appendChild(mkBtn("SVG", "btn-xs", "Export this combination as vector SVG", () => exportSingleBoard(b, "svg")));
             actRow.appendChild(mkBtn("×", "icon-btn", "Delete saved combination", () => deleteSavedBoard(b.id)));
+            actRow.appendChild(mkBtn(
+              `Units (${b.unitIds.length}) ${isExpanded ? "▴" : "▾"}`,
+              "btn-xs board-dropdown-btn",
+              "Show units in this combination to reuse them",
+              () => {
+                if (expandedBoardIds.has(b.id)) expandedBoardIds.delete(b.id);
+                else expandedBoardIds.add(b.id);
+                renderBoardsView();
+              }
+            ));
             card.appendChild(actRow);
+
+            if (isExpanded) {
+              const dd = document.createElement("div");
+              dd.className = "board-units-dropdown";
+              dd.addEventListener("click", (e) => e.stopPropagation());
+              for (const uid of b.unitIds) {
+                const su = state.savedUnits.find(u => u.id === uid);
+                if (!su) continue;
+                const run = state.runs.find(r => r.id === su.runId);
+                if (!run) continue;
+                const inActive = activeIds.has(su.id);
+
+                const item = document.createElement("div");
+                item.className = "board-dropdown-item";
+                const sw = document.createElement("span");
+                sw.className = "run-swatch";
+                sw.style.background = getRunStrokeColor(run);
+                item.appendChild(sw);
+
+                if (editingSavedUnitId === su.id) {
+                  item.appendChild(createSavedUnitRenameInput(su));
+                } else {
+                  const nm = document.createElement("span");
+                  nm.className = "board-dropdown-item-name";
+                  nm.title = `${su.name} (${run.displayName}) · Double-click to rename`;
+                  nm.textContent = su.name;
+                  nm.addEventListener("dblclick", (e) => {
+                    e.stopPropagation();
+                    editingSavedUnitId = su.id;
+                    renderBoardsView();
+                  });
+                  item.appendChild(nm);
+                }
+
+                const useBtn = document.createElement("button");
+                useBtn.type = "button";
+                useBtn.className = "btn-xs";
+                useBtn.textContent = inActive ? "In active ✓" : "+ Use";
+                useBtn.title = inActive ? "Remove from active combination" : "Add this unit to active combination";
+                useBtn.style.borderColor = inActive ? "var(--kpi-udia)" : "";
+                useBtn.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  toggleUnitInActiveBoard(su.id);
+                });
+                item.appendChild(useBtn);
+                dd.appendChild(item);
+              }
+              card.appendChild(dd);
+            }
+
             card.addEventListener("click", () => openSavedBoard(b.id));
             sbGrid.appendChild(card);
           }
@@ -12036,6 +12213,15 @@
         $("btnBoardSecCdf").classList.toggle("active", Boolean(b.showCdf));
         $("boardOverlayMetricSelect").style.display = b.showTod ? "" : "none";
         $("boardOverlayMetricSelect").value = b.overlayMetric || "acc";
+
+        $("btnBoardUiHeaderMeta").classList.toggle("active", b.showHeaderMeta !== false);
+        $("btnBoardUiBoxes").classList.toggle("active", b.showBoxes !== false);
+        $("btnBoardUiPlanHeader").classList.toggle("active", b.showPlanHeader !== false);
+        $("btnBoardUiNorth").classList.toggle("active", b.showNorth !== false);
+        $("btnBoardUiTileTitles").classList.toggle("active", b.showTileTitles !== false);
+        $("btnBoardUiTileMetrics").classList.toggle("active", b.showTileMetrics !== false);
+        $("btnBoardUiScaleBar").classList.toggle("active", b.showScaleBar !== false);
+        $("btnBoardUiLegend").classList.toggle("active", b.showLegend !== false);
 
         $("boardWidthSlider").value = b.figWidth;
         $("boardWidthLabel").textContent = `${b.figWidth}px`;
@@ -12871,6 +13057,7 @@
         state.cmpRefId = null; state.fpRefId = null; state.monthlyRefId = null; state.carpetRefId = null;
         state.fpCustomTiles = []; state.cmpItems = [];
         state.savedUnits = []; state.savedBoards = []; state.activeBoard = null;
+        expandedBoardIds.clear();
         state.glareEnabled = false;
         state.selectedDaylightSensor = null; state.selectedGlareSensor = null;
         idbClearAllFiles();
@@ -13226,6 +13413,14 @@
       $("btnBoardSecComp").addEventListener("click", () => updateActiveBoard(b => { b.showCompliance = !b.showCompliance; }));
       $("btnBoardSecTod").addEventListener("click", () => updateActiveBoard(b => { b.showTod = !b.showTod; }));
       $("btnBoardSecCdf").addEventListener("click", () => updateActiveBoard(b => { b.showCdf = !b.showCdf; }));
+      $("btnBoardUiHeaderMeta").addEventListener("click", () => updateActiveBoard(b => { b.showHeaderMeta = b.showHeaderMeta === false; }));
+      $("btnBoardUiBoxes").addEventListener("click", () => updateActiveBoard(b => { b.showBoxes = b.showBoxes === false; }));
+      $("btnBoardUiPlanHeader").addEventListener("click", () => updateActiveBoard(b => { b.showPlanHeader = b.showPlanHeader === false; }));
+      $("btnBoardUiNorth").addEventListener("click", () => updateActiveBoard(b => { b.showNorth = b.showNorth === false; }));
+      $("btnBoardUiTileTitles").addEventListener("click", () => updateActiveBoard(b => { b.showTileTitles = b.showTileTitles === false; }));
+      $("btnBoardUiTileMetrics").addEventListener("click", () => updateActiveBoard(b => { b.showTileMetrics = b.showTileMetrics === false; }));
+      $("btnBoardUiScaleBar").addEventListener("click", () => updateActiveBoard(b => { b.showScaleBar = b.showScaleBar === false; }));
+      $("btnBoardUiLegend").addEventListener("click", () => updateActiveBoard(b => { b.showLegend = b.showLegend === false; }));
       $("boardOverlayMetricSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.overlayMetric = e.target.value; }));
       document.querySelectorAll("[data-board-size]").forEach(btn => {
         btn.addEventListener("click", () => updateActiveBoard(b => { b.figWidth = Number(btn.dataset.boardSize) || 960; }));
