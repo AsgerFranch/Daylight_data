@@ -2453,6 +2453,19 @@
               <button id="btnExportBoardsSvgZip" class="btn btn-secondary" type="button" style="height:30px;font-size:12px;">Export All SVG (.zip)</button>
             </div>
           </div>
+          <div class="board-section-row">
+            <div class="controls-left">
+              <span class="ctrl-k">Export UI (all combinations)</span>
+              <button id="btnBoardUiHeaderMeta" class="pill-toggle active" type="button" title="Toggle top-right summary text (e.g. 2 units · Useful Daylight · Annual)">Top-right meta</button>
+              <button id="btnBoardUiBoxes" class="pill-toggle active" type="button" title="Toggle gray outline boxes and divider lines">Boxes</button>
+              <button id="btnBoardUiPlanHeader" class="pill-toggle active" type="button" title="Toggle floorplan header and Custom Selection bar">Plan header</button>
+              <button id="btnBoardUiNorth" class="pill-toggle active" type="button" title="Toggle North arrow">North arrow</button>
+              <button id="btnBoardUiTileTitles" class="pill-toggle active" type="button" title="Toggle unit titles on floorplan tiles">Tile titles</button>
+              <button id="btnBoardUiTileMetrics" class="pill-toggle active" type="button" title="Toggle KPI readouts on floorplan tiles">Tile KPIs</button>
+              <button id="btnBoardUiScaleBar" class="pill-toggle active" type="button" title="Toggle physical scale bar">Scale bar</button>
+              <button id="btnBoardUiLegend" class="pill-toggle active" type="button" title="Toggle colorbar or threshold legend">Legend</button>
+            </div>
+          </div>
           <div id="savedBoardsGrid" class="board-cards"></div>
         </div>
 
@@ -2595,20 +2608,6 @@
             </div>
           </div>
 
-          <div class="board-section-row">
-            <div class="controls-left">
-              <span class="ctrl-k">Export UI</span>
-              <button id="btnBoardUiHeaderMeta" class="pill-toggle active" type="button" title="Toggle top-right summary text (e.g. 2 units · Useful Daylight · Annual)">Top-right meta</button>
-              <button id="btnBoardUiBoxes" class="pill-toggle active" type="button" title="Toggle gray outline boxes and divider lines">Boxes</button>
-              <button id="btnBoardUiPlanHeader" class="pill-toggle active" type="button" title="Toggle floorplan header and Custom Selection bar">Plan header</button>
-              <button id="btnBoardUiNorth" class="pill-toggle active" type="button" title="Toggle North arrow">North arrow</button>
-              <button id="btnBoardUiTileTitles" class="pill-toggle active" type="button" title="Toggle unit titles on floorplan tiles">Tile titles</button>
-              <button id="btnBoardUiTileMetrics" class="pill-toggle active" type="button" title="Toggle KPI readouts on floorplan tiles">Tile KPIs</button>
-              <button id="btnBoardUiScaleBar" class="pill-toggle active" type="button" title="Toggle physical scale bar">Scale bar</button>
-              <button id="btnBoardUiLegend" class="pill-toggle active" type="button" title="Toggle colorbar or threshold legend">Legend</button>
-            </div>
-          </div>
-
           <div id="boardPreviewStage" class="board-preview-stage">
             <canvas id="canvasBoardPreview" width="960" height="520"></canvas>
           </div>
@@ -2691,6 +2690,28 @@
         aseHrs: 250
       };
 
+      const DEFAULT_BOARD_EXPORT_UI = {
+        showHeaderMeta: true,
+        showBoxes: true,
+        showPlanHeader: true,
+        showNorth: true,
+        showTileTitles: true,
+        showTileMetrics: true,
+        showScaleBar: true,
+        showLegend: true
+      };
+
+      const BOARD_UI_BUTTONS = [
+        ["btnBoardUiHeaderMeta", "showHeaderMeta"],
+        ["btnBoardUiBoxes", "showBoxes"],
+        ["btnBoardUiPlanHeader", "showPlanHeader"],
+        ["btnBoardUiNorth", "showNorth"],
+        ["btnBoardUiTileTitles", "showTileTitles"],
+        ["btnBoardUiTileMetrics", "showTileMetrics"],
+        ["btnBoardUiScaleBar", "showScaleBar"],
+        ["btnBoardUiLegend", "showLegend"]
+      ];
+
       const state = {
         runs: [],
         glareDatasets: [],
@@ -2752,6 +2773,7 @@
         savedBoards: [],
         activeBoard: null,
         boardPickerOpen: false,
+        boardExportUi: { ...DEFAULT_BOARD_EXPORT_UI },
         settings: { ...DEFAULT_SETTINGS },
         colorCounter: 0
       };
@@ -11145,14 +11167,6 @@
           sensorSize: state.fpSensorSize ?? "auto",
           cols: "auto",
           showTitle: true,
-          showHeaderMeta: true,
-          showBoxes: true,
-          showPlanHeader: true,
-          showNorth: true,
-          showTileTitles: true,
-          showTileMetrics: true,
-          showScaleBar: true,
-          showLegend: true,
           showPlan: true,
           showKpi: true,
           showUdiBars: false,
@@ -11187,14 +11201,6 @@
           sensorSize: raw?.sensorSize === "auto" || Number(raw?.sensorSize) > 0 ? raw.sensorSize : "auto",
           cols: ["auto", "1", "2", "3", "4"].includes(String(raw?.cols)) ? String(raw.cols) : "auto",
           showTitle: typeof raw?.showTitle === "boolean" ? raw.showTitle : true,
-          showHeaderMeta: typeof raw?.showHeaderMeta === "boolean" ? raw.showHeaderMeta : true,
-          showBoxes: typeof raw?.showBoxes === "boolean" ? raw.showBoxes : true,
-          showPlanHeader: typeof raw?.showPlanHeader === "boolean" ? raw.showPlanHeader : true,
-          showNorth: typeof raw?.showNorth === "boolean" ? raw.showNorth : true,
-          showTileTitles: typeof raw?.showTileTitles === "boolean" ? raw.showTileTitles : true,
-          showTileMetrics: typeof raw?.showTileMetrics === "boolean" ? raw.showTileMetrics : true,
-          showScaleBar: typeof raw?.showScaleBar === "boolean" ? raw.showScaleBar : true,
-          showLegend: typeof raw?.showLegend === "boolean" ? raw.showLegend : true,
           showPlan: typeof raw?.showPlan === "boolean" ? raw.showPlan : true,
           showKpi: typeof raw?.showKpi === "boolean" ? raw.showKpi : true,
           showUdiBars: Boolean(raw?.showUdiBars),
@@ -11389,6 +11395,7 @@
         if (board.showPlan) {
           let planH = 68;
           if (spatialTiles.length) {
+            const ui = state.boardExportUi || DEFAULT_BOARD_EXPORT_UI;
             const spatialRuns = state.runs.filter(r => r?.spatial?.areas?.length);
             const firstRun = rows.find(r => r.run?.spatial?.areas?.length)?.run || spatialRuns[0];
             planH = computeFloorplanLayoutSpec({
@@ -11401,9 +11408,9 @@
               unitKey: "all",
               customTiles: spatialTiles,
               customCols: board.cols || "auto",
-              showPlanHeader: board.showPlanHeader !== false,
-              showNorth: board.showNorth !== false,
-              showLegend: board.showLegend !== false,
+              showPlanHeader: ui.showPlanHeader !== false,
+              showNorth: ui.showNorth !== false,
+              showLegend: ui.showLegend !== false,
               w: innerW,
               measureCtx
             }).fpHeight;
@@ -11589,11 +11596,12 @@
           return spec;
         }
 
+        const ui = state.boardExportUi || DEFAULT_BOARD_EXPORT_UI;
         const baseRow = board.refUnitId ? (rows.find(r => r.rowId === board.refUnitId) || null) : null;
         const metricSpec = computeFloorplanMetricSpec(board.metric, board.dayIdx, board.hourIdx);
 
         spec.sections.forEach((sec, sIdx) => {
-          if (sIdx > 0 && board.showBoxes !== false) {
+          if (sIdx > 0 && ui.showBoxes !== false) {
             const divY = Math.round(sec.y - 7) + 0.5;
             ctx.strokeStyle = T.plotGrid;
             ctx.lineWidth = 1;
@@ -11613,7 +11621,7 @@
             ctx.font = '600 17px "Segoe UI", sans-serif';
             ctx.fillText((board.title || "").trim() || autoBoardTitle(board), 0, 0);
 
-            if (board.showHeaderMeta !== false) {
+            if (ui.showHeaderMeta !== false) {
               ctx.textAlign = "right";
               ctx.fillStyle = T.textMuted;
               ctx.font = '11px "Cascadia Mono", Consolas, monospace';
@@ -11653,13 +11661,13 @@
                 sensorSize: board.sensorSize,
                 dayIdx: board.dayIdx,
                 hourIdx: board.hourIdx,
-                showPlanHeader: board.showPlanHeader !== false,
-                showNorth: board.showNorth !== false,
-                showBoxes: board.showBoxes !== false,
-                showTileTitles: board.showTileTitles !== false,
-                showTileMetrics: board.showTileMetrics !== false,
-                showScaleBar: board.showScaleBar !== false,
-                showLegend: board.showLegend !== false,
+                showPlanHeader: ui.showPlanHeader !== false,
+                showNorth: ui.showNorth !== false,
+                showBoxes: ui.showBoxes !== false,
+                showTileTitles: ui.showTileTitles !== false,
+                showTileMetrics: ui.showTileMetrics !== false,
+                showScaleBar: ui.showScaleBar !== false,
+                showLegend: ui.showLegend !== false,
                 allowSensorSelection: false
               });
             } else {
@@ -12009,7 +12017,10 @@
           }
         }
 
-        // 2. Saved Combinations Strip
+        // 2. Saved Combinations Strip + Global Export UI Controls
+        for (const [id, key] of BOARD_UI_BUTTONS) {
+          $(id).classList.toggle("active", state.boardExportUi[key] !== false);
+        }
         $("savedBoardCount").textContent = String(state.savedBoards.length);
         $("btnExportBoardsPngZip").disabled = !state.savedBoards.length;
         $("btnExportBoardsSvgZip").disabled = !state.savedBoards.length;
@@ -12213,15 +12224,6 @@
         $("btnBoardSecCdf").classList.toggle("active", Boolean(b.showCdf));
         $("boardOverlayMetricSelect").style.display = b.showTod ? "" : "none";
         $("boardOverlayMetricSelect").value = b.overlayMetric || "acc";
-
-        $("btnBoardUiHeaderMeta").classList.toggle("active", b.showHeaderMeta !== false);
-        $("btnBoardUiBoxes").classList.toggle("active", b.showBoxes !== false);
-        $("btnBoardUiPlanHeader").classList.toggle("active", b.showPlanHeader !== false);
-        $("btnBoardUiNorth").classList.toggle("active", b.showNorth !== false);
-        $("btnBoardUiTileTitles").classList.toggle("active", b.showTileTitles !== false);
-        $("btnBoardUiTileMetrics").classList.toggle("active", b.showTileMetrics !== false);
-        $("btnBoardUiScaleBar").classList.toggle("active", b.showScaleBar !== false);
-        $("btnBoardUiLegend").classList.toggle("active", b.showLegend !== false);
 
         $("boardWidthSlider").value = b.figWidth;
         $("boardWidthLabel").textContent = `${b.figWidth}px`;
@@ -12699,6 +12701,7 @@
             unit: u.unit
           })),
           savedBoards: state.savedBoards.map(b => normalizeBoardObject(b)),
+          boardExportUi: { ...state.boardExportUi },
           settings: { ...state.settings },
           runsMeta,
           glareMeta
@@ -12794,6 +12797,9 @@
             if (typeof meta.glareEnabled === "boolean") state.glareEnabled = meta.glareEnabled;
             if (Number.isFinite(Number(meta.glareDgpThr))) state.glareDgpThr = Number(meta.glareDgpThr);
             if (Number.isFinite(Number(meta.glareLimitPct))) state.glareLimitPct = Number(meta.glareLimitPct);
+            if (meta.boardExportUi && typeof meta.boardExportUi === "object") {
+              state.boardExportUi = { ...DEFAULT_BOARD_EXPORT_UI, ...meta.boardExportUi };
+            }
             syncSettingsInputsFromState();
           }
 
@@ -13413,14 +13419,13 @@
       $("btnBoardSecComp").addEventListener("click", () => updateActiveBoard(b => { b.showCompliance = !b.showCompliance; }));
       $("btnBoardSecTod").addEventListener("click", () => updateActiveBoard(b => { b.showTod = !b.showTod; }));
       $("btnBoardSecCdf").addEventListener("click", () => updateActiveBoard(b => { b.showCdf = !b.showCdf; }));
-      $("btnBoardUiHeaderMeta").addEventListener("click", () => updateActiveBoard(b => { b.showHeaderMeta = b.showHeaderMeta === false; }));
-      $("btnBoardUiBoxes").addEventListener("click", () => updateActiveBoard(b => { b.showBoxes = b.showBoxes === false; }));
-      $("btnBoardUiPlanHeader").addEventListener("click", () => updateActiveBoard(b => { b.showPlanHeader = b.showPlanHeader === false; }));
-      $("btnBoardUiNorth").addEventListener("click", () => updateActiveBoard(b => { b.showNorth = b.showNorth === false; }));
-      $("btnBoardUiTileTitles").addEventListener("click", () => updateActiveBoard(b => { b.showTileTitles = b.showTileTitles === false; }));
-      $("btnBoardUiTileMetrics").addEventListener("click", () => updateActiveBoard(b => { b.showTileMetrics = b.showTileMetrics === false; }));
-      $("btnBoardUiScaleBar").addEventListener("click", () => updateActiveBoard(b => { b.showScaleBar = b.showScaleBar === false; }));
-      $("btnBoardUiLegend").addEventListener("click", () => updateActiveBoard(b => { b.showLegend = b.showLegend === false; }));
+      for (const [id, key] of BOARD_UI_BUTTONS) {
+        $(id).addEventListener("click", () => {
+          state.boardExportUi[key] = state.boardExportUi[key] === false;
+          scheduleSessionSave();
+          renderBoardsView();
+        });
+      }
       $("boardOverlayMetricSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.overlayMetric = e.target.value; }));
       document.querySelectorAll("[data-board-size]").forEach(btn => {
         btn.addEventListener("click", () => updateActiveBoard(b => { b.figWidth = Number(btn.dataset.boardSize) || 960; }));
