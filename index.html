@@ -230,11 +230,49 @@
       color: var(--text-primary);
     }
 
+    .sidebar-list-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .sidebar-section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 4px 2px 0;
+    }
+
+    .sidebar-sort-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .sidebar-sort-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .cs-select.sidebar-sort-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 26px;
+      font-size: 12px;
+      padding: 0 8px;
+      border-radius: 6px;
+    }
+
+    .run-age {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .section-label {
@@ -1192,6 +1230,154 @@
     }
     .notice.show { display: flex; }
 
+    /* Saved Units & Saved Boards */
+    .su-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+    }
+    .su-chip {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      cursor: pointer;
+      transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+    }
+    .su-chip:hover { background: var(--bg-raised); border-color: var(--hairline-strong); }
+    .su-chip.selected {
+      background: var(--bg-card);
+      border-color: var(--kpi-udia);
+      box-shadow: 0 0 0 1px var(--kpi-udia);
+    }
+    .su-chip-body { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+    .su-chip-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .su-chip-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .su-chip-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .su-chip-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+    .board-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 10px;
+    }
+    .board-card {
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+    }
+    .board-card:hover { background: var(--bg-raised); border-color: var(--hairline-strong); }
+    .board-card.active {
+      background: var(--bg-card);
+      border-color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+    .board-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .board-card-title { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.3; word-break: break-word; }
+    .board-card-meta { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+    .board-card-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+    .board-editor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .board-title-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 320px;
+      flex-wrap: wrap;
+    }
+    .board-text-input {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-size: 13px;
+      min-width: 180px;
+    }
+    .board-text-input.title { font-weight: 600; flex: 1 1 220px; }
+    .board-text-input.subtitle { flex: 1 1 180px; color: var(--text-secondary); }
+
+    .board-unit-order {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+    }
+    .board-unit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px 3px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-primary);
+      max-width: 280px;
+    }
+    .board-unit-pill-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .board-section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--hairline);
+    }
+    .board-preview-stage {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      padding: 8px 0 4px;
+      border-top: 1px solid var(--hairline);
+    }
+    .board-preview-stage canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .board-empty-hint {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      background: var(--bg-page);
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 8px;
+    }
+
     @media (max-width: 1080px) {
       .app-shell { grid-template-columns: 1fr; }
       .sidebar { position: static; height: auto; }
@@ -1232,11 +1418,21 @@
         <input id="folderInput" type="file" webkitdirectory multiple hidden />
       </div>
 
-      <div class="sidebar-section-head">
-        <span class="section-label">Loaded runs (<span id="runCount" class="mono">0</span>)</span>
-        <div>
-          <button id="btnSelectAll" class="btn-ghost" type="button">All</button>
-          <button id="btnClearRuns" class="btn-ghost" type="button">Clear</button>
+      <div class="sidebar-list-head">
+        <div class="sidebar-section-head">
+          <span class="section-label">Loaded runs (<span id="runCount" class="mono">0</span>)</span>
+          <div>
+            <button id="btnSelectAll" class="btn-ghost" type="button">All</button>
+            <button id="btnClearRuns" class="btn-ghost" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="sidebar-sort-row">
+          <label class="sidebar-sort-label" for="runSortSelect">Sort</label>
+          <select id="runSortSelect" class="cs-select sidebar-sort-select" aria-label="Sort loaded runs">
+            <option value="name-asc">Name (A–Z)</option>
+            <option value="age-desc">Newest first (Ændringsdato)</option>
+            <option value="age-asc">Oldest first (Ændringsdato)</option>
+          </select>
         </div>
       </div>
 
@@ -1257,6 +1453,7 @@
           <button id="tabCompare" class="tab-btn" type="button" role="tab" aria-selected="false">Compare Variants</button>
           <button id="tabReport" class="tab-btn" type="button" role="tab" aria-selected="false">Report &amp; Decisions</button>
           <button id="tabGlare" class="tab-btn" type="button" role="tab" aria-selected="false">Glare (DGP)</button>
+          <button id="tabBoards" class="tab-btn" type="button" role="tab" aria-selected="false">Saved Boards<span id="tabBoardsCount" class="mono" style="margin-left:5px;font-size:11px;color:var(--text-muted);"></span></button>
         </div>
         <div class="topbar-context">
           <button id="btnGlareToggle" class="pill-toggle" type="button" title="Toggle Glare (sDG / DGP) overlay across Daylight, Floorplan, Comparison, and Report views">
@@ -1592,6 +1789,7 @@
                   <option value="all">All Units</option>
                 </select>
               </label>
+              <button id="btnFpSaveUnit" class="btn btn-secondary" type="button" style="height:32px;" title="Save this run, level, layer, and unit into Saved Units for Saved Boards">+ Save unit</button>
               <label class="ctrl-field" title="Merge planes within this vertical Z tolerance (meters)">
                 <span class="ctrl-k">Z-Tol</span>
                 <input id="fpLevelTolInput" class="ctrl-num" type="number" min="0" max="10" step="0.05" value="0.5" />
@@ -1776,6 +1974,7 @@
                   <th data-sort="udis">Supp.</th>
                   <th data-sort="udie">Excessive</th>
                   <th id="cmpThSdg" data-sort="sdg" style="display:none;">sDG<sub>0.38</sub></th>
+                  <th data-sort="age" title="Sort by file modification date (Ændringsdato)">Modified</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -2175,6 +2374,199 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 6: Saved Units & Saved Combinations (Boards) -->
+      <section id="viewBoards" class="view-section">
+        <!-- Zone 1: Saved Units Library -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Saved Units (<span id="savedUnitCount" class="mono">0</span>)</h2>
+              <span class="panel-sub">Click saved units to include them in the active combination · double-click a name to rename</span>
+            </div>
+            <div class="panel-head-right">
+              <button id="btnToggleUnitPicker" class="btn-xs" type="button">+ Pick unit</button>
+            </div>
+          </div>
+
+          <div id="boardUnitPicker" class="fp-builder">
+            <div class="fp-builder-head">
+              <span class="fp-builder-title">Add a unit from any loaded run</span>
+              <button id="btnCloseUnitPicker" class="btn-ghost" type="button">Done</button>
+            </div>
+            <div class="fp-builder-row">
+              <select id="buRunSelect" class="cs-select" title="Simulation run"></select>
+              <select id="buLevelSelect" class="cs-select" title="Level / Floor"><option value="all">All Levels</option></select>
+              <select id="buLayerSelect" class="cs-select" title="Layer"><option value="all">All Layers</option></select>
+              <select id="buUnitSelect" class="cs-select" title="Unit"><option value="all">All Units</option></select>
+              <input id="buNameInput" class="board-text-input" style="height:28px;font-size:12px;flex:1 1 170px;" type="text" placeholder="Optional custom name" />
+              <button id="btnBuSave" class="btn btn-primary" type="button" style="height:28px;font-size:12px;">Save unit</button>
+            </div>
+          </div>
+
+          <div id="savedUnitsGrid" class="su-grid"></div>
+        </div>
+
+        <!-- Zone 2: Saved Combinations + Batch ZIP Export -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Saved Combinations (<span id="savedBoardCount" class="mono">0</span>)</h2>
+              <span class="panel-sub">Each combination saves its chosen units and all daylight / sunlight display settings</span>
+            </div>
+            <div class="panel-head-right">
+              <button id="btnBoardNew" class="btn btn-secondary" type="button" style="height:30px;font-size:12px;">+ New combination</button>
+              <button id="btnExportBoardsPngZip" class="btn btn-primary" type="button" style="height:30px;font-size:12px;">Export All PNG (.zip)</button>
+              <button id="btnExportBoardsSvgZip" class="btn btn-secondary" type="button" style="height:30px;font-size:12px;">Export All SVG (.zip)</button>
+            </div>
+          </div>
+          <div id="savedBoardsGrid" class="board-cards"></div>
+        </div>
+
+        <!-- Zone 3: Active Combination Workspace (closable) -->
+        <div id="boardEditorPanel" class="panel" style="display:none;">
+          <div class="board-editor-bar">
+            <div class="board-title-inputs">
+              <input id="boardTitleInput" class="board-text-input title" type="text" placeholder="Combination title (e.g. L2 Living Room · sDA + ASE)" />
+              <input id="boardSubtitleInput" class="board-text-input subtitle" type="text" placeholder="Optional note or subtitle" />
+            </div>
+            <div class="panel-head-right">
+              <button id="btnBoardSave" class="btn btn-primary" type="button" style="height:32px;">Save combination</button>
+              <button id="btnBoardSaveAsNew" class="btn btn-secondary" type="button" style="height:32px;display:none;">Save as new</button>
+              <span class="export-group">
+                <button id="btnBoardExportPng" class="btn-xs" type="button">PNG</button>
+                <button id="btnBoardExportSvg" class="btn-xs" type="button">SVG</button>
+              </span>
+              <button id="btnBoardClose" class="btn-ghost" type="button" title="Close editor without deleting saved combinations">Close</button>
+            </div>
+          </div>
+
+          <div id="boardUnitOrder" class="board-unit-order"></div>
+
+          <!-- Daylight / Sunlight Display Settings -->
+          <div class="controls-bar">
+            <div class="controls-left">
+              <label class="ctrl-field">
+                <span class="ctrl-k">Metric</span>
+                <select id="boardMetricSelect" class="cs-select">
+                  <optgroup label="ClimateStudio Views">
+                    <option value="sda_ase">sDA + ASE Combined (Pass / Direct Sun)</option>
+                    <option value="sda_cs">sDA (300/50% Pass/Fail)</option>
+                    <option value="ase_cs">ASE (1000,250 Risk)</option>
+                    <option value="udi_glyphs">UDIa (4-Band Concentric Cells)</option>
+                  </optgroup>
+                  <optgroup label="Continuous &amp; Hourly Maps">
+                    <option value="da">DA ≥ 300 lux [Gradient %]</option>
+                    <option value="udia">UDIa 300–3000 [Gradient %]</option>
+                    <option value="lux">Mean Illuminance [lux]</option>
+                    <option value="ase">ASE Direct Sun [Gradient hrs]</option>
+                    <option value="udie">Excessive UDIe &gt;3000 [%]</option>
+                    <option value="udis">Supplemental UDI 100–300 [%]</option>
+                    <option value="hourly">Hourly Snapshot (_hourly.csr)</option>
+                  </optgroup>
+                </select>
+              </label>
+              <label class="ctrl-field">
+                <span class="ctrl-k">Palette</span>
+                <select id="boardPaletteSelect" class="cs-select">
+                  <option value="rhino">Rhino Classic</option>
+                  <option value="viridis">Perceptual Viridis</option>
+                  <option value="plasma">Plasma Violet-Gold</option>
+                  <option value="turbo">Turbo Spectrum</option>
+                  <option value="cividis">Cividis (Colorblind Safe)</option>
+                  <option value="arch">Architectural Ink &amp; Amber</option>
+                </select>
+              </label>
+              <label class="ctrl-field">
+                <span class="ctrl-k">Schedule</span>
+                <select id="boardScheduleSelect" class="cs-select">
+                  <option value="annual">Annual</option>
+                  <option value="occ_8_18">Occupied 08:00–18:00</option>
+                  <option value="occ_9_17">Occupied 09:00–17:00</option>
+                  <option value="summer">Summer (Jun–Aug)</option>
+                  <option value="equinox">Equinox (Mar–May, Sep–Nov)</option>
+                  <option value="winter">Winter (Dec–Feb)</option>
+                </select>
+              </label>
+              <label class="ctrl-field">
+                <span class="ctrl-k">Compare vs.</span>
+                <select id="boardRefSelect" class="cs-select">
+                  <option value="">None (no deltas)</option>
+                </select>
+              </label>
+              <label class="ctrl-field">
+                <span class="ctrl-k">Cols</span>
+                <select id="boardColsSelect" class="cs-select">
+                  <option value="auto">Auto</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                </select>
+              </label>
+            </div>
+            <div class="controls-right">
+              <button id="btnBoardWalls" class="pill-toggle active" type="button">CAD Walls</button>
+              <button id="btnBoardLabels" class="pill-toggle" type="button">Labels</button>
+              <button id="btnBoardSensors" class="pill-toggle active" type="button">Sensors</button>
+              <div id="boardSensorSizeField" class="ctrl-field">
+                <span class="ctrl-k">Dot</span>
+                <input id="boardSensorSizeSlider" class="ctrl-slider" type="range" min="0.15" max="2.5" step="0.05" value="0.8" />
+                <span id="boardSensorSizeLabel" class="mono ctrl-val">Auto</span>
+                <button id="btnBoardSensorAuto" class="btn-xs" type="button">Auto</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="boardScrubber" class="fp-scrubber">
+            <label class="fp-slider-wrap">
+              <span>Date (DOY):</span>
+              <input id="boardDaySlider" type="range" min="0" max="364" value="171" />
+              <span id="boardDayLabel" class="mono">Jun 21</span>
+            </label>
+            <label class="fp-slider-wrap">
+              <span>Hour:</span>
+              <input id="boardHourSlider" type="range" min="5" max="21" value="12" />
+              <span id="boardHourLabel" class="mono">12:00</span>
+            </label>
+          </div>
+
+          <!-- Included Sections & Figure Size -->
+          <div class="board-section-row">
+            <div class="controls-left">
+              <span class="ctrl-k">Include</span>
+              <button id="btnBoardSecTitle" class="pill-toggle active" type="button">Header</button>
+              <button id="btnBoardSecPlan" class="pill-toggle active" type="button">Floorplan</button>
+              <button id="btnBoardSecKpi" class="pill-toggle active" type="button">KPI Table</button>
+              <button id="btnBoardSecUdi" class="pill-toggle" type="button">UDI Bars</button>
+              <button id="btnBoardSecComp" class="pill-toggle" type="button">EN 17037</button>
+              <button id="btnBoardSecTod" class="pill-toggle" type="button">Time of Day</button>
+              <select id="boardOverlayMetricSelect" class="cs-select" style="display:none;height:28px;font-size:12px;padding:0 8px;">
+                <option value="acc">ToD: UDIa [%]</option>
+                <option value="da300">ToD: DA ≥ 300 [%]</option>
+                <option value="exc">ToD: Excessive [%]</option>
+                <option value="fail">ToD: Failing [%]</option>
+                <option value="lux">ToD: Mean lux</option>
+              </select>
+              <button id="btnBoardSecCdf" class="pill-toggle" type="button">DA Curve</button>
+            </div>
+            <div class="controls-right">
+              <span class="ctrl-k">Figure size</span>
+              <button class="btn-xs" data-board-size="1120" type="button">Full A4</button>
+              <button class="btn-xs" data-board-size="780" type="button">Half A4</button>
+              <button class="btn-xs" data-board-size="600" type="button">Compact</button>
+              <div class="ctrl-field" style="height:28px;">
+                <input id="boardWidthSlider" class="ctrl-slider" type="range" min="520" max="1400" step="20" value="960" />
+                <span id="boardWidthLabel" class="mono ctrl-val">960px</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="boardPreviewStage" class="board-preview-stage">
+            <canvas id="canvasBoardPreview" width="960" height="520"></canvas>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -2267,6 +2659,7 @@
         glarePointDirMode: "worst",
         glarePointCarpetMode: "dgp",
         activeRunId: null,
+        runSort: "name-asc",
         cmpRefId: null,
         fpRefId: null,
         monthlyRefId: null,
@@ -2308,6 +2701,10 @@
         fpSensorSize: "auto",
         fpDay: 171,
         fpHour: 12,
+        savedUnits: [],
+        savedBoards: [],
+        activeBoard: null,
+        boardPickerOpen: false,
         settings: { ...DEFAULT_SETTINGS },
         colorCounter: 0
       };
@@ -2358,7 +2755,7 @@
           textBaseline: "alphabetic",
           globalAlpha: 1,
           lineDash: [],
-          hasClipGroup: false
+          groupDepth: 0
         };
 
         const parseFont = (f) => {
@@ -2389,18 +2786,24 @@
           setTransform() {},
           clearRect() {},
           save() {
-            stack.push({ ...ctxState, lineDash: [...ctxState.lineDash], hasClipGroup: false });
+            stack.push({ ...ctxState, lineDash: [...ctxState.lineDash] });
+            ctxState.groupDepth = 0;
           },
           restore() {
-            if (ctxState.hasClipGroup) elems.push("</g>");
+            while (ctxState.groupDepth > 0) { elems.push("</g>"); ctxState.groupDepth--; }
             if (stack.length) Object.assign(ctxState, stack.pop());
+          },
+          translate(tx, ty) {
+            if (!tx && !ty) return;
+            elems.push(`<g transform="translate(${fmt(tx)},${fmt(ty)})">`);
+            ctxState.groupDepth++;
           },
           clip() {
             if (!pathParts.length) return;
             const cid = `cs_clip_${++clipCounter}`;
             defs.push(`<clipPath id="${cid}"><path d="${pathParts.join(" ")}"/></clipPath>`);
             elems.push(`<g clip-path="url(#${cid})">`);
-            ctxState.hasClipGroup = true;
+            ctxState.groupDepth++;
           },
           setLineDash(d) { ctxState.lineDash = [...d]; },
           measureText(t) {
@@ -2712,7 +3115,7 @@
         return { layerNames, materials };
       }
 
-      function parseNonHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName) {
+      function parseNonHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName, lastModified = 0) {
         const decoder = new TextDecoder("utf-8");
         const c0Len = dv.getUint32(cursor.pos, true); cursor.pos += 4;
         const c0Bytes = bytes.subarray(cursor.pos, cursor.pos + c0Len);
@@ -2932,6 +3335,7 @@
           version,
           formatVersion: 0,
           fileSize: arrayBuffer.byteLength,
+          lastModified: Number(lastModified) || 0,
           colorIdx,
           color: RUN_COLORS_DARK[colorIdx % RUN_COLORS_DARK.length],
           locationName,
@@ -2956,7 +3360,7 @@
         };
       }
 
-      function parseGlareCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName) {
+      function parseGlareCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName, lastModified = 0) {
         const decoder = new TextDecoder("utf-8");
         const c0Len = dv.getUint32(cursor.pos, true); cursor.pos += 4;
         const c0Bytes = bytes.subarray(cursor.pos, cursor.pos + c0Len);
@@ -3096,6 +3500,7 @@
           guidHex,
           version,
           fileSize: arrayBuffer.byteLength,
+          lastModified: Number(lastModified) || 0,
           locationName,
           nAreas: areas.length,
           areas,
@@ -3116,7 +3521,7 @@
         };
       }
 
-      function parseGlareHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName) {
+      function parseGlareHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName, lastModified = 0) {
         const guidHex = bytesToHex(bytes, cursor.pos, 16);
         cursor.pos += 16;
 
@@ -3188,6 +3593,7 @@
           version,
           formatVersion,
           fileSize: arrayBuffer.byteLength,
+          lastModified: Number(lastModified) || 0,
           locationName: "",
           nAreas: nAreasHourly,
           areas: [],
@@ -3208,7 +3614,7 @@
         };
       }
 
-      function parseCsrBuffer(arrayBuffer, fileName) {
+      function parseCsrBuffer(arrayBuffer, fileName, lastModified = 0) {
         const bytes = new Uint8Array(arrayBuffer);
         const dv = new DataView(arrayBuffer);
         const cursor = { pos: 0 };
@@ -3218,13 +3624,13 @@
         const version = readDotNetString(bytes, cursor);
         const kind = readDotNetString(bytes, cursor);
         if (kind === "Daylight_file") {
-          return parseNonHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName);
+          return parseNonHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName, lastModified);
         }
         if (kind === "AnnualGlare_file") {
-          return parseGlareCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName);
+          return parseGlareCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName, lastModified);
         }
         if (kind === "AnnualGlare_hourly_datafile") {
-          return parseGlareHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName);
+          return parseGlareHourlyCsrBuffer(arrayBuffer, bytes, dv, cursor, version, fileName, lastModified);
         }
         if (kind === "AnnualGlare_scenefile") {
           return { kind: "csr-scene-ignored", fileName, version };
@@ -3373,6 +3779,7 @@
           version,
           formatVersion,
           fileSize: arrayBuffer.byteLength,
+          lastModified: Number(lastModified) || 0,
           colorIdx,
           color: RUN_COLORS_DARK[colorIdx % RUN_COLORS_DARK.length],
           nHrs,
@@ -3395,7 +3802,7 @@
         };
       }
 
-      function parseCsvText(text, fileName) {
+      function parseCsvText(text, fileName, lastModified = 0) {
         const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (lines.length < 2) throw new Error(`"${fileName}" has no tabular rows.`);
         const delim = lines[0].includes(";") && !lines[0].includes(",") ? ";" : ",";
@@ -3437,6 +3844,7 @@
             kind: "csv-summary",
             version: "CSV export",
             fileSize: text.length,
+            lastModified: Number(lastModified) || 0,
             colorIdx,
             color: RUN_COLORS_DARK[colorIdx % RUN_COLORS_DARK.length],
             nHrs: 0,
@@ -3481,6 +3889,7 @@
             kind: "csv-hourly",
             version: "CSV hourly",
             fileSize: text.length,
+            lastModified: Number(lastModified) || 0,
             colorIdx,
             color: RUN_COLORS_DARK[colorIdx % RUN_COLORS_DARK.length],
             nHrs,
@@ -4711,7 +5120,8 @@
           const k = item.k;
           const gy = pad.top + i * groupH;
           const vals = [k.sda100, k.sda, k.sda500, k.ase];
-          const shortName = item.run.displayName.length > 18 ? item.run.displayName.slice(0, 16) + "…" : item.run.displayName;
+          const rawLabel = item.label || item.run.displayName;
+          const shortName = rawLabel.length > 18 ? rawLabel.slice(0, 16) + "…" : rawLabel;
 
           ctx.font = '12px "Segoe UI", sans-serif';
           ctx.fillStyle = T.textPrimary;
@@ -5289,6 +5699,63 @@
         if (!b) return "0 B";
         if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
         return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function formatModifiedCompact(ts) {
+        if (!(ts > 0)) return "";
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return "";
+        const dd = d.getDate();
+        const mon = MONTH_NAMES[d.getMonth()];
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const yr = d.getFullYear();
+        return yr === new Date().getFullYear() ? `${dd} ${mon} ${hh}:${mm}` : `${dd} ${mon} ${yr} ${hh}:${mm}`;
+      }
+
+      function formatRelativeAge(ts) {
+        if (!(ts > 0)) return "";
+        const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (sec < 60) return "just now";
+        const min = Math.floor(sec / 60);
+        if (min < 60) return `${min}m ago`;
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return `${hr}h ago`;
+        const day = Math.floor(hr / 24);
+        if (day < 30) return `${day}d ago`;
+        const mo = Math.floor(day / 30);
+        if (mo < 12) return `${mo}mo ago`;
+        return `${Math.floor(day / 365)}y ago`;
+      }
+
+      function compareRunsBySort(a, b, mode, getTime, getName) {
+        if (mode === "age-desc" || mode === "age-asc") {
+          const ta = getTime(a) || 0;
+          const tb = getTime(b) || 0;
+          if (ta !== tb) {
+            if (!ta) return 1;
+            if (!tb) return -1;
+            return mode === "age-desc" ? (tb - ta) : (ta - tb);
+          }
+        }
+        return getName(a).localeCompare(getName(b), undefined, { numeric: true });
+      }
+
+      function sortRunsAndGlare() {
+        const mode = state.runSort || "name-asc";
+        state.runs.sort((a, b) => compareRunsBySort(
+          a, b, mode,
+          r => r.lastModified || r.glare?.lastModified || 0,
+          r => r.displayName || r.fileName || ""
+        ));
+        state.glareDatasets.sort((a, b) => compareRunsBySort(
+          a, b, mode,
+          g => {
+            const p = g.pairedRunId ? state.runs.find(r => r.id === g.pairedRunId) : null;
+            return g.lastModified || p?.lastModified || 0;
+          },
+          g => g.displayName || g.fileName || ""
+        ));
       }
 
       function dayIndexToDateStr(dayIdx) {
@@ -6408,6 +6875,7 @@
             if (next && next !== item.displayName) {
               item.displayName = next;
               item.customRenamed = true;
+              if (state.runSort === "name-asc") sortRunsAndGlare();
               scheduleSessionSave();
             }
           }
@@ -6441,7 +6909,26 @@
         return btn;
       }
 
+      function appendRunAgeMeta(meta, baseTitle, ts) {
+        const dateStr = formatModifiedCompact(ts);
+        const ageStr = formatRelativeAge(ts);
+        meta.title = dateStr ? `${baseTitle} · Modified ${dateStr} (${ageStr})` : baseTitle;
+        if (dateStr) {
+          const ageEl = document.createElement("div");
+          ageEl.className = "run-age mono";
+          ageEl.textContent = `${dateStr} · ${ageStr}`;
+          meta.appendChild(ageEl);
+        } else if (state.runSort.startsWith("age-")) {
+          const ageEl = document.createElement("div");
+          ageEl.className = "run-age mono";
+          ageEl.textContent = "No date (re-drop file)";
+          meta.appendChild(ageEl);
+        }
+      }
+
       function renderSidebar() {
+        const sortEl = $("runSortSelect");
+        if (sortEl) sortEl.value = state.runSort;
         const list = $("runList");
         list.innerHTML = "";
         $("runCount").textContent = String(state.runs.length);
@@ -6468,7 +6955,6 @@
 
           const meta = document.createElement("div");
           meta.className = "run-meta";
-          meta.title = `${r.displayName} (${r.fileName}) · Double-click or click pencil to rename`;
           let glareTxt = "";
           if (state.glareEnabled && r.glare) {
             const gk = computeGlareViewData(r.glare, "all", state.glareSchedule, state.glareDgpThr, state.glareLimitPct).kpis;
@@ -6504,6 +6990,7 @@
 
           meta.appendChild(nameRow);
           meta.appendChild(sub);
+          appendRunAgeMeta(meta, `${r.displayName} (${r.fileName}) · Double-click or click pencil to rename`, r.lastModified || r.glare?.lastModified || 0);
 
           const acts = document.createElement("div");
           acts.className = "run-actions";
@@ -6549,7 +7036,6 @@
           const spacer = document.createElement("span");
           const meta = document.createElement("div");
           meta.className = "run-meta";
-          meta.title = `${g.displayName} (Glare) · Double-click or click pencil to rename`;
 
           const nameRow = document.createElement("div");
           nameRow.className = "run-name-row";
@@ -6578,6 +7064,7 @@
 
           meta.appendChild(nameRow);
           meta.appendChild(sub);
+          appendRunAgeMeta(meta, `${g.displayName} (Glare) · Double-click or click pencil to rename`, g.lastModified || 0);
 
           const acts = document.createElement("div");
           acts.className = "run-actions";
@@ -6633,6 +7120,7 @@
         state.runs = state.runs.filter(r => r.id !== id);
         state.fpCustomTiles = state.fpCustomTiles.filter(t => t.runId !== id);
         state.cmpItems = state.cmpItems.filter(c => c.runId !== id);
+        pruneSavedUnitsForRemovedRun(id);
         if (state.activeRunId === id) state.activeRunId = state.runs[0]?.id || null;
         if (state.cmpRefId === id) state.cmpRefId = state.runs[0]?.id || null;
         if (state.fpRefId === id) state.fpRefId = state.runs[0]?.id || null;
@@ -7970,7 +8458,7 @@
         }
         const multiRun = usedRunIds.size > 1;
         for (const item of resolved) {
-          item.title = multiRun ? `${item.run.displayName} · ${item.level.shortLabel}` : item.level.label;
+          item.title = item.tile.customTitle || (multiRun ? `${item.run.displayName} · ${item.level.shortLabel}` : item.level.label);
         }
         return resolved;
       }
@@ -7988,7 +8476,7 @@
         return out.length ? out : baseLevels;
       }
 
-      function computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, w, measureCtx }) {
+      function computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, customCols = "auto", w, measureCtx }) {
         const spatialRuns = (runs || []).filter(r => r.spatial && r.spatial.areas && r.spatial.areas.length);
         const primaryRun = (activeRun && activeRun.spatial) ? activeRun : spatialRuns[0];
         const areaW = Math.max(100, w - 16);
@@ -8001,9 +8489,12 @@
         if (mode === "custom") {
           const resolvedTiles = resolveCustomTiles(customTiles, spatialRuns, primaryRun);
           const n = Math.max(1, resolvedTiles.length);
-          const cols = n <= 1 ? 1 : (n === 2 || n === 4 ? 2 : 3);
+          const parsedCols = parseInt(customCols, 10);
+          const cols = (Number.isFinite(parsedCols) && parsedCols >= 1 && parsedCols <= 4)
+            ? Math.min(n, parsedCols)
+            : (n <= 1 ? 1 : (n === 2 || n === 4 ? 2 : 3));
           const rowsN = Math.ceil(n / cols);
-          const fpHeight = rowsN === 1 ? 520 : Math.min(1600, 96 + rowsN * 340);
+          const fpHeight = rowsN === 1 ? (n === 1 ? 460 : 420) : Math.min(1800, 96 + rowsN * 330);
           return {
             spatialRuns,
             primaryRun,
@@ -8150,13 +8641,13 @@
         };
       }
 
-      function renderFloorplanGraphic({ ctx, w, h, runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, metric, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", dayIdx, hourIdx }) {
+      function renderFloorplanGraphic({ ctx, w, h, runs, activeRun, baseRun, mode, levelKey, layerKey = "all", unitKey = "all", customTiles = null, customCols = "auto", customHeaderTitle = null, metric, paletteName, showWalls, showSensors, showLabels = false, sensorSize = "auto", dayIdx, hourIdx }) {
         const T = getThemePalette();
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = T.plotBg;
         ctx.fillRect(0, 0, w, h);
 
-        const layoutSpec = computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey, unitKey, customTiles, w, measureCtx: ctx });
+        const layoutSpec = computeFloorplanLayoutSpec({ runs, activeRun, baseRun, mode, levelKey, layerKey, unitKey, customTiles, customCols, w, measureCtx: ctx });
         const { spatialRuns, primaryRun, variantSpec, topSpec, customSpec } = layoutSpec;
 
         if (!primaryRun) {
@@ -8170,7 +8661,10 @@
           return null;
         }
 
-        if (metric === "hourly" && !primaryRun.bigOrig) {
+        const hasHourlyForMode = mode === "custom"
+          ? Boolean(customSpec?.resolvedTiles?.some(rt => rt.run?.bigOrig))
+          : Boolean(primaryRun.bigOrig);
+        if (metric === "hourly" && !hasHourlyForMode) {
           ctx.fillStyle = T.textMuted;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -8196,7 +8690,7 @@
           : (mode === "variants"
             ? `${spec.label} · Small Multiples Comparison`
             : (mode === "custom"
-              ? `${spec.label} · Custom Multi-Tile View`
+              ? `${spec.label} · ${customHeaderTitle || "Custom Multi-Tile View"}`
               : `${spec.label} · ${primaryRun.displayName}`));
         ctx.fillText(headerTitle, pad.left, 8);
 
@@ -9024,10 +9518,18 @@
           udif: (x) => x.k.udiF,
           udis: (x) => x.k.udiS,
           udie: (x) => x.k.udiE,
-          sdg: (x) => (x.gk ? x.gk.sdg : -1)
+          sdg: (x) => (x.gk ? x.gk.sdg : -1),
+          age: (x) => x.run?.lastModified || 0
         };
         const getter = colMap[state.cmpSortCol] || colMap.udia;
         const sortedRows = [...rows].sort((a, b) => {
+          if (state.cmpSortCol === "age") {
+            return compareRunsBySort(
+              a, b, state.cmpSortDir === 1 ? "age-asc" : "age-desc",
+              x => x.run?.lastModified || 0,
+              x => x.label
+            );
+          }
           const av = getter(a), bv = getter(b);
           return (typeof av === "string" ? av.localeCompare(bv) : av - bv) * state.cmpSortDir;
         });
@@ -9048,6 +9550,8 @@
           const sdgCell = showGlareCol
             ? `<td class="mono">${gk ? `${gk.sdg.toFixed(1)}%${(!isBase && baseGk) ? formatDelta(gk.sdg, baseGk.sdg, "pp", 1, false) : ""}` : "—"}</td>`
             : "";
+          const modDateStr = formatModifiedCompact(run?.lastModified || 0);
+          const modTitle = modDateStr ? `${modDateStr} (${formatRelativeAge(run.lastModified)})` : "";
           tr.innerHTML = `
             <td>
               <span style="display:inline-flex;align-items:center;gap:8px;max-width:100%;">
@@ -9065,6 +9569,7 @@
             <td class="mono">${k.udiS.toFixed(1)}%</td>
             <td class="mono">${k.udiE.toFixed(1)}%${showDeltas ? formatDelta(k.udiE, bk.udiE, "pp", 1, false) : ""}</td>
             ${sdgCell}
+            <td class="mono" title="${escapeHtml(modTitle)}">${modDateStr || "—"}</td>
           `;
           tr.addEventListener("click", () => {
             state.activeRunId = run.id;
@@ -10386,6 +10891,1179 @@
       });
 
       // =========================================================================
+      // SAVED UNITS, SAVED COMBINATIONS (BOARDS) & ZERO-DEPENDENCY ZIP EXPORT
+      // =========================================================================
+      let crc32Table = null;
+      function getCrc32Table() {
+        if (crc32Table) return crc32Table;
+        crc32Table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          crc32Table[i] = c >>> 0;
+        }
+        return crc32Table;
+      }
+
+      function crc32Bytes(bytes) {
+        const tbl = getCrc32Table();
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) c = tbl[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        const enc = new TextEncoder();
+        const now = new Date();
+        const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+        const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+        const prepared = [];
+        let localTotal = 0;
+        let centralTotal = 0;
+        for (const e of entries) {
+          const nameBytes = enc.encode(e.name);
+          const dataBytes = e.data instanceof Uint8Array ? e.data : new Uint8Array(e.data);
+          const crc = crc32Bytes(dataBytes);
+          prepared.push({ nameBytes, dataBytes, crc, offset: localTotal });
+          localTotal += 30 + nameBytes.length + dataBytes.length;
+          centralTotal += 46 + nameBytes.length;
+        }
+
+        const out = new Uint8Array(localTotal + centralTotal + 22);
+        const dv = new DataView(out.buffer);
+        let pos = 0;
+
+        for (const p of prepared) {
+          dv.setUint32(pos, 0x04034b50, true); pos += 4;
+          dv.setUint16(pos, 20, true); pos += 2;
+          dv.setUint16(pos, 0x0800, true); pos += 2; // UTF-8 filename flag
+          dv.setUint16(pos, 0, true); pos += 2; // Store (uncompressed)
+          dv.setUint16(pos, dosTime, true); pos += 2;
+          dv.setUint16(pos, dosDate, true); pos += 2;
+          dv.setUint32(pos, p.crc, true); pos += 4;
+          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
+          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
+          dv.setUint16(pos, p.nameBytes.length, true); pos += 2;
+          dv.setUint16(pos, 0, true); pos += 2;
+          out.set(p.nameBytes, pos); pos += p.nameBytes.length;
+          out.set(p.dataBytes, pos); pos += p.dataBytes.length;
+        }
+
+        const cdOffset = pos;
+        for (const p of prepared) {
+          dv.setUint32(pos, 0x02014b50, true); pos += 4;
+          dv.setUint16(pos, 20, true); pos += 2;
+          dv.setUint16(pos, 20, true); pos += 2;
+          dv.setUint16(pos, 0x0800, true); pos += 2;
+          dv.setUint16(pos, 0, true); pos += 2;
+          dv.setUint16(pos, dosTime, true); pos += 2;
+          dv.setUint16(pos, dosDate, true); pos += 2;
+          dv.setUint32(pos, p.crc, true); pos += 4;
+          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
+          dv.setUint32(pos, p.dataBytes.length, true); pos += 4;
+          dv.setUint16(pos, p.nameBytes.length, true); pos += 2;
+          dv.setUint16(pos, 0, true); pos += 2;
+          dv.setUint16(pos, 0, true); pos += 2;
+          dv.setUint16(pos, 0, true); pos += 2;
+          dv.setUint16(pos, 0, true); pos += 2;
+          dv.setUint32(pos, 0, true); pos += 4;
+          dv.setUint32(pos, p.offset, true); pos += 4;
+          out.set(p.nameBytes, pos); pos += p.nameBytes.length;
+        }
+
+        dv.setUint32(pos, 0x06054b50, true); pos += 4;
+        dv.setUint16(pos, 0, true); pos += 2;
+        dv.setUint16(pos, 0, true); pos += 2;
+        dv.setUint16(pos, prepared.length, true); pos += 2;
+        dv.setUint16(pos, prepared.length, true); pos += 2;
+        dv.setUint32(pos, centralTotal, true); pos += 4;
+        dv.setUint32(pos, cdOffset, true); pos += 4;
+        dv.setUint16(pos, 0, true);
+
+        return new Blob([out], { type: "application/zip" });
+      }
+
+      function sanitizeFileStem(name, fallback = "board") {
+        const cleaned = String(name || "")
+          .trim()
+          .replace(/[\\/:*?"<>|]+/g, "_")
+          .replace(/\s+/g, "_")
+          .replace(/_+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 72);
+        return cleaned || fallback;
+      }
+
+      let editingSavedUnitId = null;
+
+      function pruneSavedUnitsForRemovedRun(runId) {
+        const removedIds = new Set(state.savedUnits.filter(u => u.runId === runId).map(u => u.id));
+        if (!removedIds.size) return;
+        state.savedUnits = state.savedUnits.filter(u => u.runId !== runId);
+        for (const b of state.savedBoards) {
+          b.unitIds = b.unitIds.filter(uid => !removedIds.has(uid));
+          if (removedIds.has(b.refUnitId)) b.refUnitId = "";
+        }
+        if (state.activeBoard) {
+          state.activeBoard.unitIds = state.activeBoard.unitIds.filter(uid => !removedIds.has(uid));
+          if (removedIds.has(state.activeBoard.refUnitId)) state.activeBoard.refUnitId = "";
+        }
+      }
+
+      function addSavedUnit({ runId, levelIdx = "all", layer = "all", unit = "all", name = "" }) {
+        const run = state.runs.find(r => r.id === runId);
+        if (!run) return null;
+        const normLvl = String(levelIdx ?? "all");
+        const normLay = String(layer || "all");
+        const normUnit = String(unit || "all");
+        const dup = state.savedUnits.find(u =>
+          u.runId === run.id && u.levelIdx === normLvl && u.layer === normLay && u.unit === normUnit
+        );
+        if (dup) return { created: false, savedUnit: dup };
+        const autoName = describeCompareScope(run, normLvl, normLay, normUnit, true);
+        const savedUnit = {
+          id: `su_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: (name && name.trim()) ? name.trim() : autoName,
+          runId: run.id,
+          runKey: getRunStableKey(run),
+          levelIdx: normLvl,
+          layer: normLay,
+          unit: normUnit
+        };
+        state.savedUnits.push(savedUnit);
+        scheduleSessionSave();
+        updateBoardsTabBadge();
+        return { created: true, savedUnit };
+      }
+
+      function deleteSavedUnit(unitId) {
+        state.savedUnits = state.savedUnits.filter(u => u.id !== unitId);
+        for (const b of state.savedBoards) {
+          b.unitIds = b.unitIds.filter(id => id !== unitId);
+          if (b.refUnitId === unitId) b.refUnitId = "";
+        }
+        if (state.activeBoard) {
+          state.activeBoard.unitIds = state.activeBoard.unitIds.filter(id => id !== unitId);
+          if (state.activeBoard.refUnitId === unitId) state.activeBoard.refUnitId = "";
+        }
+        if (editingSavedUnitId === unitId) editingSavedUnitId = null;
+        scheduleSessionSave();
+        updateBoardsTabBadge();
+        renderBoardsView();
+      }
+
+      function createBoardDraft(unitIds = []) {
+        return {
+          editingId: null,
+          title: "",
+          subtitle: "",
+          unitIds: [...unitIds],
+          refUnitId: "",
+          metric: state.fpMetric || "sda_ase",
+          palette: state.fpPalette || "rhino",
+          schedule: state.cmpSchedule || "annual",
+          overlayMetric: "acc",
+          dayIdx: state.fpDay ?? 171,
+          hourIdx: state.fpHour ?? 12,
+          showWalls: state.fpShowWalls !== false,
+          showLabels: Boolean(state.fpShowLabels),
+          showSensors: state.fpShowSensors !== false,
+          sensorSize: state.fpSensorSize ?? "auto",
+          cols: "auto",
+          showTitle: true,
+          showPlan: true,
+          showKpi: true,
+          showUdiBars: false,
+          showCompliance: false,
+          showTod: false,
+          showCdf: false,
+          figWidth: 960
+        };
+      }
+
+      function normalizeBoardObject(raw, validUnitIds = null) {
+        const d = createBoardDraft([]);
+        const uIds = Array.isArray(raw?.unitIds)
+          ? raw.unitIds.filter(id => !validUnitIds || validUnitIds.has(id))
+          : [];
+        const refId = raw?.refUnitId && uIds.includes(raw.refUnitId) ? raw.refUnitId : "";
+        return {
+          id: raw?.id || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: String(raw?.title || "Untitled combination"),
+          subtitle: String(raw?.subtitle || ""),
+          unitIds: uIds,
+          refUnitId: refId,
+          metric: raw?.metric || d.metric,
+          palette: raw?.palette || d.palette,
+          schedule: raw?.schedule || d.schedule,
+          overlayMetric: raw?.overlayMetric || "acc",
+          dayIdx: Number.isFinite(Number(raw?.dayIdx)) ? Number(raw.dayIdx) : 171,
+          hourIdx: Number.isFinite(Number(raw?.hourIdx)) ? Number(raw.hourIdx) : 12,
+          showWalls: typeof raw?.showWalls === "boolean" ? raw.showWalls : true,
+          showLabels: typeof raw?.showLabels === "boolean" ? raw.showLabels : false,
+          showSensors: typeof raw?.showSensors === "boolean" ? raw.showSensors : true,
+          sensorSize: raw?.sensorSize === "auto" || Number(raw?.sensorSize) > 0 ? raw.sensorSize : "auto",
+          cols: ["auto", "1", "2", "3", "4"].includes(String(raw?.cols)) ? String(raw.cols) : "auto",
+          showTitle: typeof raw?.showTitle === "boolean" ? raw.showTitle : true,
+          showPlan: typeof raw?.showPlan === "boolean" ? raw.showPlan : true,
+          showKpi: typeof raw?.showKpi === "boolean" ? raw.showKpi : true,
+          showUdiBars: Boolean(raw?.showUdiBars),
+          showCompliance: Boolean(raw?.showCompliance),
+          showTod: Boolean(raw?.showTod),
+          showCdf: Boolean(raw?.showCdf),
+          figWidth: Number.isFinite(Number(raw?.figWidth)) ? Math.max(520, Math.min(1400, Number(raw.figWidth))) : 960,
+          updatedAt: Number(raw?.updatedAt) || Date.now()
+        };
+      }
+
+      function openSavedBoard(boardId) {
+        const found = state.savedBoards.find(b => b.id === boardId);
+        if (!found) return;
+        state.activeBoard = { ...normalizeBoardObject(found), editingId: found.id };
+        renderBoardsView();
+      }
+
+      function closeActiveBoard() {
+        state.activeBoard = null;
+        renderBoardsView();
+      }
+
+      function toggleUnitInActiveBoard(unitId) {
+        if (!state.activeBoard) {
+          state.activeBoard = createBoardDraft([unitId]);
+          renderBoardsView();
+          return;
+        }
+        const idx = state.activeBoard.unitIds.indexOf(unitId);
+        if (idx >= 0) {
+          state.activeBoard.unitIds.splice(idx, 1);
+          if (state.activeBoard.refUnitId === unitId) state.activeBoard.refUnitId = "";
+        } else {
+          state.activeBoard.unitIds.push(unitId);
+        }
+        renderBoardsView();
+      }
+
+      function moveUnitInActiveBoard(unitId, dir) {
+        if (!state.activeBoard) return;
+        const arr = state.activeBoard.unitIds;
+        const idx = arr.indexOf(unitId);
+        const nxt = idx + dir;
+        if (idx < 0 || nxt < 0 || nxt >= arr.length) return;
+        [arr[idx], arr[nxt]] = [arr[nxt], arr[idx]];
+        renderBoardsView();
+      }
+
+      function autoBoardTitle(board) {
+        const names = board.unitIds
+          .map(id => state.savedUnits.find(u => u.id === id)?.name)
+          .filter(Boolean);
+        const spec = computeFloorplanMetricSpec(board.metric, board.dayIdx, board.hourIdx);
+        const metricShort = spec.label.split("(")[0].trim();
+        if (!names.length) return `Combination · ${metricShort}`;
+        if (names.length === 1) return `${names[0]} · ${metricShort}`;
+        return `${names[0]} vs ${names.length - 1} more · ${metricShort}`;
+      }
+
+      function saveActiveBoard(asNew = false) {
+        const b = state.activeBoard;
+        if (!b) return;
+        if (!b.unitIds.length) {
+          showNotice("Select at least one Saved Unit before saving a combination.");
+          return;
+        }
+        const title = (b.title || "").trim() || autoBoardTitle(b);
+        b.title = title;
+        const savedObj = normalizeBoardObject({
+          ...b,
+          id: (!asNew && b.editingId) ? b.editingId : `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          updatedAt: Date.now()
+        });
+        if (!asNew && b.editingId) {
+          const idx = state.savedBoards.findIndex(x => x.id === b.editingId);
+          if (idx >= 0) state.savedBoards[idx] = savedObj;
+          else state.savedBoards.push(savedObj);
+        } else {
+          state.savedBoards.push(savedObj);
+        }
+        b.editingId = savedObj.id;
+        scheduleSessionSave();
+        updateBoardsTabBadge();
+        renderBoardsView();
+      }
+
+      function duplicateSavedBoard(boardId) {
+        const src = state.savedBoards.find(b => b.id === boardId);
+        if (!src) return;
+        const copy = normalizeBoardObject({
+          ...src,
+          id: `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: `${src.title} (copy)`,
+          updatedAt: Date.now()
+        });
+        state.savedBoards.push(copy);
+        state.activeBoard = { ...copy, editingId: copy.id };
+        scheduleSessionSave();
+        updateBoardsTabBadge();
+        renderBoardsView();
+      }
+
+      function deleteSavedBoard(boardId) {
+        state.savedBoards = state.savedBoards.filter(b => b.id !== boardId);
+        if (state.activeBoard && state.activeBoard.editingId === boardId) {
+          state.activeBoard.editingId = null;
+        }
+        scheduleSessionSave();
+        updateBoardsTabBadge();
+        renderBoardsView();
+      }
+
+      function updateBoardsTabBadge() {
+        const el = $("tabBoardsCount");
+        if (!el) return;
+        const nB = state.savedBoards.length;
+        const nU = state.savedUnits.length;
+        el.textContent = nB > 0 ? `(${nB})` : (nU > 0 ? `(${nU}u)` : "");
+      }
+
+      function buildBoardRows(board) {
+        const rows = [];
+        let idx = 0;
+        for (const uid of (board.unitIds || [])) {
+          const su = state.savedUnits.find(u => u.id === uid);
+          if (!su) continue;
+          const run = state.runs.find(r => r.id === su.runId);
+          if (!run) continue;
+          const rawAk = buildScopeAreaKey(su.levelIdx, su.layer, su.unit);
+          const ak = sanitizeAreaKeyForRun(run, rawAk);
+          const view = computeViewData(run, ak, board.schedule || "annual");
+          const gv = (state.glareEnabled && run.glare)
+            ? computeGlareViewData(run.glare, ak, board.schedule || "annual", state.glareDgpThr, state.glareLimitPct)
+            : null;
+          rows.push({
+            rowId: su.id,
+            savedUnit: su,
+            label: su.name,
+            color: RUN_COLORS_LIGHT[idx % RUN_COLORS_LIGHT.length],
+            run,
+            areaKey: ak,
+            view,
+            k: view.kpis,
+            gv,
+            gk: gv ? gv.kpis : null
+          });
+          idx++;
+        }
+        return rows;
+      }
+
+      function boardScheduleLabel(sched) {
+        const map = {
+          annual: "Annual",
+          occ_8_18: "Occ 08:00–18:00",
+          occ_9_17: "Occ 09:00–17:00",
+          summer: "Summer",
+          equinox: "Equinox",
+          winter: "Winter"
+        };
+        return map[sched] || sched || "Annual";
+      }
+
+      function computeBoardFigureSpec(board, rows, w, measureCtx) {
+        const padX = 18;
+        const padY = 16;
+        const gap = 14;
+        const innerW = Math.max(240, w - padX * 2);
+        const sections = [];
+        let y = padY;
+
+        if (board.showTitle) {
+          const h = board.subtitle && board.subtitle.trim() ? 56 : 38;
+          sections.push({ key: "header", y, h });
+          y += h + gap;
+        }
+
+        const spatialTiles = rows
+          .filter(r => r.run?.spatial?.areas?.length)
+          .map(r => ({
+            id: r.savedUnit.id,
+            runId: r.run.id,
+            levelIdx: r.savedUnit.levelIdx,
+            layer: r.savedUnit.layer,
+            unit: r.savedUnit.unit,
+            customTitle: r.label
+          }));
+
+        if (board.showPlan) {
+          let planH = 68;
+          if (spatialTiles.length) {
+            const spatialRuns = state.runs.filter(r => r?.spatial?.areas?.length);
+            const firstRun = rows.find(r => r.run?.spatial?.areas?.length)?.run || spatialRuns[0];
+            planH = computeFloorplanLayoutSpec({
+              runs: spatialRuns,
+              activeRun: firstRun,
+              baseRun: null,
+              mode: "custom",
+              levelKey: "all",
+              layerKey: "all",
+              unitKey: "all",
+              customTiles: spatialTiles,
+              customCols: board.cols || "auto",
+              w: innerW,
+              measureCtx
+            }).fpHeight;
+          }
+          sections.push({ key: "plan", y, h: planH, spatialTiles });
+          y += planH + gap;
+        }
+
+        if (board.showKpi) {
+          const h = 48 + Math.max(1, rows.length) * 28 + 8;
+          sections.push({ key: "kpi", y, h });
+          y += h + gap;
+        }
+
+        if (board.showUdiBars) {
+          const chartH = Math.max(120, 52 + rows.length * 36);
+          sections.push({ key: "udi", y, h: 24 + chartH, chartH });
+          y += 24 + chartH + gap;
+        }
+
+        if (board.showCompliance) {
+          const chartH = Math.max(130, 54 + rows.length * 46);
+          sections.push({ key: "compliance", y, h: 42 + chartH, chartH });
+          y += 42 + chartH + gap;
+        }
+
+        if (board.showTod) {
+          const chartH = 210;
+          sections.push({ key: "tod", y, h: 42 + chartH, chartH });
+          y += 42 + chartH + gap;
+        }
+
+        if (board.showCdf) {
+          const chartH = 210;
+          sections.push({ key: "cdf", y, h: 42 + chartH, chartH });
+          y += 42 + chartH + gap;
+        }
+
+        const totalH = sections.length ? (y - gap + padY) : 140;
+        return { w, h: Math.max(140, Math.round(totalH)), padX, innerW, sections };
+      }
+
+      function drawInlineUnitLegend(ctx, rows, x0, y, maxW, T) {
+        let cx = x0;
+        ctx.font = '11px "Segoe UI", sans-serif';
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const r of rows) {
+          const lbl = r.label.length > 26 ? r.label.slice(0, 24) + "…" : r.label;
+          const itemW = 14 + ctx.measureText(lbl).width + 14;
+          if (cx + itemW > x0 + maxW && cx > x0) break;
+          ctx.fillStyle = r.color;
+          ctx.fillRect(cx, y - 4, 8, 8);
+          ctx.fillStyle = T.textSecondary;
+          ctx.fillText(lbl, cx + 12, y);
+          cx += itemW;
+        }
+      }
+
+      function renderBoardKpiSection(ctx, w, h, rows, baseRow, scheduleKey, T) {
+        const showGlare = state.glareEnabled && rows.some(r => r.gk);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = T.textPrimary;
+        ctx.font = '600 13px "Segoe UI", sans-serif';
+        ctx.fillText("Metrics Summary", 0, 0);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = T.textMuted;
+        ctx.font = '11px "Cascadia Mono", Consolas, monospace';
+        const subR = baseRow
+          ? `${boardScheduleLabel(scheduleKey)} · Deltas vs ${baseRow.label}`
+          : boardScheduleLabel(scheduleKey);
+        ctx.fillText(subR, w, 2);
+
+        const cols = [
+          { key: "udia", label: "UDIa", fmt: k => `${k.udiA.toFixed(1)}%`, val: k => k.udiA, unit: "pp", dec: 1, good: true },
+          { key: "sda", label: "sDA", fmt: k => `${k.sda.toFixed(1)}%`, val: k => k.sda, unit: "pp", dec: 1, good: true },
+          { key: "ase", label: "ASE", fmt: k => `${k.ase.toFixed(1)}%`, val: k => k.ase, unit: "pp", dec: 1, good: false },
+          { key: "lux", label: "avg lux", fmt: k => `${Math.round(k.avgLux)}`, val: k => k.avgLux, unit: "", dec: 0, good: null },
+          { key: "blinds", label: "Blinds", fmt: k => `${k.blindsOpen.toFixed(0)}%`, val: k => k.blindsOpen, unit: "pp", dec: 1, good: true }
+        ];
+        if (showGlare) {
+          cols.push({ key: "sdg", label: "sDG", fmt: (_k, gk) => gk ? `${gk.sdg.toFixed(1)}%` : "—", val: (_k, gk) => gk ? gk.sdg : null, unit: "pp", dec: 1, good: false });
+        }
+
+        const nameColW = Math.max(150, Math.min(300, Math.round(w * 0.34)));
+        const numColW = (w - nameColW) / cols.length;
+        const hdrY = 24;
+
+        ctx.font = '600 11px "Segoe UI", sans-serif';
+        ctx.fillStyle = T.textSecondary;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Saved Unit", 4, hdrY + 8);
+        ctx.textAlign = "right";
+        cols.forEach((c, ci) => {
+          ctx.fillText(c.label, nameColW + (ci + 1) * numColW - 4, hdrY + 8);
+        });
+
+        ctx.strokeStyle = T.plotBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, hdrY + 20.5);
+        ctx.lineTo(w, hdrY + 20.5);
+        ctx.stroke();
+
+        const bk = baseRow ? baseRow.k : null;
+        const bgk = baseRow ? baseRow.gk : null;
+        rows.forEach((row, ri) => {
+          const ry = hdrY + 22 + ri * 28;
+          const cy = ry + 14;
+          const isBase = Boolean(baseRow && row.rowId === baseRow.rowId);
+
+          ctx.fillStyle = row.color;
+          ctx.fillRect(4, cy - 4, 8, 8);
+
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = T.textPrimary;
+          ctx.font = isBase ? '600 12px "Segoe UI", sans-serif' : '500 12px "Segoe UI", sans-serif';
+          const suffix = isBase ? " [REF]" : "";
+          let nm = row.label + suffix;
+          const maxNW = nameColW - 22;
+          if (ctx.measureText(nm).width > maxNW) {
+            let baseStr = row.label;
+            while (baseStr.length > 4 && ctx.measureText(baseStr + "…" + suffix).width > maxNW) baseStr = baseStr.slice(0, -1);
+            nm = baseStr + "…" + suffix;
+          }
+          ctx.fillText(nm, 17, cy);
+
+          cols.forEach((c, ci) => {
+            const rx = nameColW + (ci + 1) * numColW - 4;
+            const mainTxt = c.fmt(row.k, row.gk);
+            let dTxt = "";
+            let dCol = T.textMuted;
+            if (bk && !isBase) {
+              const v = c.val(row.k, row.gk);
+              const bv = c.val(bk, bgk);
+              if (v != null && bv != null) {
+                const d = v - bv;
+                if (Math.abs(d) >= (c.dec === 0 ? 0.5 : 0.05)) {
+                  dTxt = ` ${d > 0 ? "+" : ""}${d.toFixed(c.dec)}`;
+                  if (c.good !== null) dCol = ((d > 0) === c.good) ? T.pos : T.neg;
+                }
+              }
+            }
+            ctx.textAlign = "right";
+            ctx.font = '11.5px "Cascadia Mono", Consolas, monospace';
+            if (dTxt && numColW >= 82) {
+              ctx.fillStyle = dCol;
+              ctx.fillText(dTxt, rx, cy);
+              const dw = ctx.measureText(dTxt).width + 2;
+              ctx.fillStyle = T.textPrimary;
+              ctx.fillText(mainTxt, rx - dw, cy);
+            } else {
+              ctx.fillStyle = T.textPrimary;
+              ctx.fillText(mainTxt, rx, cy);
+            }
+          });
+
+          ctx.strokeStyle = T.plotGrid;
+          ctx.beginPath();
+          ctx.moveTo(0, ry + 27.5);
+          ctx.lineTo(w, ry + 27.5);
+          ctx.stroke();
+        });
+      }
+
+      function renderBoardGraphic({ ctx, board, rows, w, h }) {
+        const T = getThemePalette();
+        const spec = computeBoardFigureSpec(board, rows, w, ctx);
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = T.cardBg;
+        ctx.fillRect(0, 0, w, h);
+
+        if (!rows.length) {
+          ctx.fillStyle = T.textMuted;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = '13.5px "Segoe UI", sans-serif';
+          ctx.fillText("Select one or more Saved Units above to compose this figure.", w / 2, h / 2);
+          return spec;
+        }
+
+        const baseRow = board.refUnitId ? (rows.find(r => r.rowId === board.refUnitId) || null) : null;
+        const metricSpec = computeFloorplanMetricSpec(board.metric, board.dayIdx, board.hourIdx);
+
+        spec.sections.forEach((sec, sIdx) => {
+          if (sIdx > 0) {
+            const divY = Math.round(sec.y - 7) + 0.5;
+            ctx.strokeStyle = T.plotGrid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(spec.padX, divY);
+            ctx.lineTo(w - spec.padX, divY);
+            ctx.stroke();
+          }
+
+          ctx.save();
+          ctx.translate(spec.padX, sec.y);
+
+          if (sec.key === "header") {
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = T.textPrimary;
+            ctx.font = '600 17px "Segoe UI", sans-serif';
+            ctx.fillText((board.title || "").trim() || autoBoardTitle(board), 0, 0);
+
+            ctx.textAlign = "right";
+            ctx.fillStyle = T.textMuted;
+            ctx.font = '11px "Cascadia Mono", Consolas, monospace';
+            const metaTxt = `${rows.length} ${rows.length === 1 ? "unit" : "units"} · ${metricSpec.label} · ${boardScheduleLabel(board.schedule)}`;
+            ctx.fillText(metaTxt, spec.innerW, 4);
+
+            if (board.subtitle && board.subtitle.trim()) {
+              ctx.textAlign = "left";
+              ctx.fillStyle = T.textSecondary;
+              ctx.font = '12.5px "Segoe UI", sans-serif';
+              ctx.fillText(board.subtitle.trim(), 0, 26);
+            }
+          } else if (sec.key === "plan") {
+            if (sec.spatialTiles.length) {
+              const spatialRuns = state.runs.filter(r => r?.spatial?.areas?.length);
+              const firstRun = rows.find(r => r.run?.spatial?.areas?.length)?.run || spatialRuns[0];
+              renderFloorplanGraphic({
+                ctx,
+                w: spec.innerW,
+                h: sec.h,
+                runs: spatialRuns,
+                activeRun: firstRun,
+                baseRun: null,
+                mode: "custom",
+                levelKey: "all",
+                layerKey: "all",
+                unitKey: "all",
+                customTiles: sec.spatialTiles,
+                customCols: board.cols || "auto",
+                customHeaderTitle: (board.title || "").trim() || "Saved Units",
+                metric: board.metric,
+                paletteName: board.palette,
+                showWalls: board.showWalls,
+                showSensors: board.showSensors,
+                showLabels: board.showLabels,
+                sensorSize: board.sensorSize,
+                dayIdx: board.dayIdx,
+                hourIdx: board.hourIdx
+              });
+            } else {
+              ctx.fillStyle = T.textMuted;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.font = '12.5px "Segoe UI", sans-serif';
+              ctx.fillText("Spatial floorplan requires non-hourly .csr files (showing metrics & charts below).", spec.innerW / 2, sec.h / 2);
+            }
+          } else if (sec.key === "kpi") {
+            renderBoardKpiSection(ctx, spec.innerW, sec.h, rows, baseRow, board.schedule, T);
+          } else if (sec.key === "udi") {
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = T.textPrimary;
+            ctx.font = '600 13px "Segoe UI", sans-serif';
+            ctx.fillText("Useful Daylight Illuminance Balance (100% stacked)", 0, 0);
+            ctx.save();
+            ctx.translate(0, 22);
+            renderUdiBalanceChart({
+              ctx, w: spec.innerW, h: sec.chartH, rows,
+              baseRun: baseRow?.run || null, baseRowId: baseRow?.rowId || null, hoverIdx: null
+            });
+            ctx.restore();
+          } else if (sec.key === "compliance") {
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = T.textPrimary;
+            ctx.font = '600 13px "Segoe UI", sans-serif';
+            ctx.fillText("EN 17037 & LEED Compliance Levels", 0, 0);
+            const cLeg = [
+              { col: "#428c72", lbl: "≥100 lux" },
+              { col: "#97da3b", lbl: "≥300 (sDA)" },
+              { col: "#38bdf8", lbl: "≥500 lux" },
+              { col: "#eab308", lbl: "ASE" }
+            ];
+            let lx = 0;
+            ctx.font = '11px "Segoe UI", sans-serif';
+            ctx.textBaseline = "middle";
+            for (const it of cLeg) {
+              ctx.fillStyle = it.col;
+              ctx.fillRect(lx, 24, 8, 8);
+              ctx.fillStyle = T.textSecondary;
+              ctx.fillText(it.lbl, lx + 12, 28);
+              lx += 16 + ctx.measureText(it.lbl).width + 12;
+            }
+            ctx.save();
+            ctx.translate(0, 40);
+            renderComplianceChart({ ctx, w: spec.innerW, h: sec.chartH, rows });
+            ctx.restore();
+          } else if (sec.key === "tod") {
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = T.textPrimary;
+            ctx.font = '600 13px "Segoe UI", sans-serif';
+            ctx.fillText("Time of Day Overlay", 0, 0);
+            drawInlineUnitLegend(ctx, rows, 0, 28, spec.innerW, T);
+            ctx.save();
+            ctx.translate(0, 40);
+            renderOverlayChart({ ctx, w: spec.innerW, h: sec.chartH, rows, xMode: "tod", metric: board.overlayMetric || "acc", hoverIdx: null });
+            ctx.restore();
+          } else if (sec.key === "cdf") {
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillStyle = T.textPrimary;
+            ctx.font = '600 13px "Segoe UI", sans-serif';
+            ctx.fillText("Daylight Autonomy Compliance Curve (CDF)", 0, 0);
+            drawInlineUnitLegend(ctx, rows, 0, 28, spec.innerW, T);
+            ctx.save();
+            ctx.translate(0, 40);
+            renderCdfChart({ ctx, w: spec.innerW, h: sec.chartH, rows, areaKey: "all" });
+            ctx.restore();
+          }
+
+          ctx.restore();
+        });
+
+        // Paint solid white underneath any sub-chart clearRect calls on real Canvas 2D contexts
+        if (typeof ctx.globalCompositeOperation === "string") {
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = T.cardBg;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+        return spec;
+      }
+
+      async function renderBoardToBytes(board, fmt) {
+        const T = getThemePalette();
+        const rows = buildBoardRows(board);
+        const w = Math.max(520, Math.min(1400, Number(board.figWidth) || 960));
+        const measureCanvas = document.createElement("canvas");
+        const mCtx = measureCanvas.getContext("2d");
+        const spec = computeBoardFigureSpec(board, rows, w, mCtx);
+        const h = spec.h;
+
+        if (fmt === "svg") {
+          const svgCtx = createSvgContext(w, h, T.cardBg);
+          renderBoardGraphic({ ctx: svgCtx, board, rows, w, h });
+          return new TextEncoder().encode(svgCtx.toSvgString());
+        }
+
+        const scale = 3;
+        const off = document.createElement("canvas");
+        off.width = Math.round(w * scale);
+        off.height = Math.round(h * scale);
+        const octx = off.getContext("2d");
+        octx.scale(scale, scale);
+        renderBoardGraphic({ ctx: octx, board, rows, w, h });
+        const blob = await new Promise((resolve) => off.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("Failed to encode PNG.");
+        return new Uint8Array(await blob.arrayBuffer());
+      }
+
+      async function exportSingleBoard(board, fmt) {
+        const rows = buildBoardRows(board);
+        if (!rows.length) {
+          showNotice("Add at least one Saved Unit before exporting.");
+          return;
+        }
+        try {
+          const bytes = await renderBoardToBytes(board, fmt);
+          const mime = fmt === "svg" ? "image/svg+xml;charset=utf-8" : "image/png";
+          const stem = sanitizeFileStem((board.title || "").trim() || autoBoardTitle(board), "saved_board");
+          triggerDownload(`${stem}.${fmt}`, new Blob([bytes], { type: mime }));
+        } catch (err) {
+          showNotice(`Export failed: ${err.message || err}`);
+        }
+      }
+
+      async function exportAllBoardsZip(fmt) {
+        if (!state.savedBoards.length) {
+          showNotice("Save at least one combination first before exporting a ZIP.");
+          return;
+        }
+        const btn = $(fmt === "svg" ? "btnExportBoardsSvgZip" : "btnExportBoardsPngZip");
+        const origText = btn ? btn.textContent : "";
+        if (btn) btn.disabled = true;
+        try {
+          const entries = [];
+          const usedNames = new Set();
+          for (let i = 0; i < state.savedBoards.length; i++) {
+            const b = state.savedBoards[i];
+            if (btn) btn.textContent = `Exporting ${i + 1}/${state.savedBoards.length}…`;
+            const bytes = await renderBoardToBytes(b, fmt);
+            const prefix = String(i + 1).padStart(2, "0");
+            const baseStem = `${prefix}_${sanitizeFileStem(b.title || autoBoardTitle(b), "combination")}`;
+            let fileName = `${baseStem}.${fmt}`;
+            let dupIdx = 2;
+            while (usedNames.has(fileName.toLowerCase())) {
+              fileName = `${baseStem}_${dupIdx++}.${fmt}`;
+            }
+            usedNames.add(fileName.toLowerCase());
+            entries.push({ name: fileName, data: bytes });
+          }
+          const zipBlob = buildZipBlob(entries);
+          triggerDownload(`climatestudio_saved_boards_${fmt}.zip`, zipBlob);
+        } catch (err) {
+          showNotice(`ZIP export failed: ${err.message || err}`);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origText; }
+        }
+      }
+
+      // =========================================================================
+      // TAB 6 UI: SAVED UNITS & SAVED BOARDS STUDIO
+      // =========================================================================
+      function syncBoardUnitPicker() {
+        const box = $("boardUnitPicker");
+        if (!box) return;
+        box.classList.toggle("show", Boolean(state.boardPickerOpen && state.runs.length));
+        if (!state.boardPickerOpen || !state.runs.length) return;
+
+        const runSel = $("buRunSelect");
+        const prevRunId = runSel.value;
+        runSel.innerHTML = "";
+        for (const r of state.runs) {
+          const opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = r.displayName;
+          runSel.appendChild(opt);
+        }
+        const run = state.runs.find(r => r.id === prevRunId) || getActiveRun() || state.runs[0];
+        if (!run) return;
+        runSel.value = run.id;
+
+        const lvlSel = $("buLevelSelect");
+        const laySel = $("buLayerSelect");
+        const unitSel = $("buUnitSelect");
+        if (run.spatial?.areas?.length) {
+          lvlSel.style.display = "";
+          const synced = populateLevelLayerUnitControls(
+            run,
+            lvlSel.value || "all",
+            laySel.value || "all",
+            unitSel.value || "all",
+            lvlSel, laySel, unitSel, laySel, unitSel
+          );
+          lvlSel.value = synced.levelKey;
+          laySel.value = synced.layerKey;
+          unitSel.value = synced.unitKey;
+        } else {
+          lvlSel.style.display = "none";
+          laySel.style.display = "none";
+          unitSel.style.display = "none";
+          lvlSel.value = "all";
+          laySel.value = "all";
+          unitSel.value = "all";
+        }
+      }
+
+      function createSavedUnitRenameInput(su) {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "run-rename-input";
+        inp.value = su.name;
+        inp.setAttribute("aria-label", "Rename saved unit");
+        let done = false;
+        const finish = (commit) => {
+          if (done) return;
+          done = true;
+          editingSavedUnitId = null;
+          if (commit) {
+            const next = inp.value.trim();
+            if (next && next !== su.name) {
+              su.name = next;
+              scheduleSessionSave();
+            }
+          }
+          renderBoardsView();
+        };
+        for (const ev of ["click", "mousedown", "dblclick"]) inp.addEventListener(ev, e => e.stopPropagation());
+        inp.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") { e.preventDefault(); finish(true); }
+          else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+        });
+        inp.addEventListener("blur", () => finish(true));
+        setTimeout(() => { inp.focus(); inp.select(); }, 0);
+        return inp;
+      }
+
+      function renderBoardsView() {
+        updateBoardsTabBadge();
+        syncBoardUnitPicker();
+
+        // 1. Saved Units Library
+        $("savedUnitCount").textContent = String(state.savedUnits.length);
+        const suGrid = $("savedUnitsGrid");
+        suGrid.innerHTML = "";
+        const activeIds = new Set(state.activeBoard?.unitIds || []);
+
+        if (!state.savedUnits.length) {
+          suGrid.innerHTML = `<div class="board-empty-hint" style="grid-column:1/-1;">No saved units yet. Go to <strong>Spatial Floorplan</strong>, choose a run, level, and unit, and click <strong>+ Save unit</strong> — or click <strong>+ Pick unit</strong> above.</div>`;
+        } else {
+          for (const su of state.savedUnits) {
+            const run = state.runs.find(r => r.id === su.runId);
+            if (!run) continue;
+            const rawAk = buildScopeAreaKey(su.levelIdx, su.layer, su.unit);
+            const ak = sanitizeAreaKeyForRun(run, rawAk);
+            const k = computeViewData(run, ak, "annual").kpis;
+            const selected = activeIds.has(su.id);
+
+            const chip = document.createElement("div");
+            chip.className = `su-chip${selected ? " selected" : ""}`;
+            chip.title = `${su.name} (${run.displayName}) · Click to toggle in active combination`;
+
+            const chk = document.createElement("input");
+            chk.type = "checkbox";
+            chk.className = "run-check";
+            chk.checked = selected;
+            chk.addEventListener("click", (e) => { e.stopPropagation(); toggleUnitInActiveBoard(su.id); });
+
+            const body = document.createElement("div");
+            body.className = "su-chip-body";
+            const titleRow = document.createElement("div");
+            titleRow.className = "su-chip-title";
+            const sw = document.createElement("span");
+            sw.className = "run-swatch";
+            sw.style.background = getRunStrokeColor(run);
+            titleRow.appendChild(sw);
+
+            if (editingSavedUnitId === su.id) {
+              titleRow.appendChild(createSavedUnitRenameInput(su));
+            } else {
+              const nm = document.createElement("span");
+              nm.className = "su-chip-name";
+              nm.textContent = su.name;
+              nm.addEventListener("dblclick", (e) => {
+                e.stopPropagation();
+                editingSavedUnitId = su.id;
+                renderBoardsView();
+              });
+              titleRow.appendChild(nm);
+            }
+
+            const sub = document.createElement("div");
+            sub.className = "su-chip-sub mono";
+            sub.textContent = `${k.udiA.toFixed(1)}% UDIa · ${k.sda.toFixed(1)}% sDA · ${k.ase.toFixed(1)}% ASE`;
+
+            body.appendChild(titleRow);
+            body.appendChild(sub);
+
+            const acts = document.createElement("div");
+            acts.className = "su-chip-actions";
+            const renBtn = document.createElement("button");
+            renBtn.className = "icon-btn";
+            renBtn.type = "button";
+            renBtn.title = "Rename saved unit";
+            renBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+            renBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              editingSavedUnitId = su.id;
+              renderBoardsView();
+            });
+            const delBtn = document.createElement("button");
+            delBtn.className = "icon-btn";
+            delBtn.type = "button";
+            delBtn.title = "Remove saved unit";
+            delBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+            delBtn.addEventListener("click", (e) => { e.stopPropagation(); deleteSavedUnit(su.id); });
+            acts.appendChild(renBtn);
+            acts.appendChild(delBtn);
+
+            chip.appendChild(chk);
+            chip.appendChild(body);
+            chip.appendChild(acts);
+            chip.addEventListener("click", () => {
+              if (editingSavedUnitId === su.id) return;
+              toggleUnitInActiveBoard(su.id);
+            });
+            suGrid.appendChild(chip);
+          }
+        }
+
+        // 2. Saved Combinations Strip
+        $("savedBoardCount").textContent = String(state.savedBoards.length);
+        $("btnExportBoardsPngZip").disabled = !state.savedBoards.length;
+        $("btnExportBoardsSvgZip").disabled = !state.savedBoards.length;
+        const sbGrid = $("savedBoardsGrid");
+        sbGrid.innerHTML = "";
+        if (!state.savedBoards.length) {
+          sbGrid.innerHTML = `<div class="board-empty-hint" style="grid-column:1/-1;">No saved combinations yet. Click <strong>+ New combination</strong> or click any Saved Unit above, customize your display settings, and save it here.</div>`;
+        } else {
+          for (const b of state.savedBoards) {
+            const isOpen = state.activeBoard && state.activeBoard.editingId === b.id;
+            const spec = computeFloorplanMetricSpec(b.metric, b.dayIdx, b.hourIdx);
+            const parts = [];
+            if (b.showPlan) parts.push("Plan");
+            if (b.showKpi) parts.push("KPI");
+            if (b.showUdiBars) parts.push("UDI");
+            if (b.showCompliance) parts.push("EN17037");
+            if (b.showTod) parts.push("ToD");
+            if (b.showCdf) parts.push("CDF");
+
+            const card = document.createElement("div");
+            card.className = `board-card${isOpen ? " active" : ""}`;
+            card.innerHTML = `
+              <div class="board-card-top">
+                <div class="board-card-title">${escapeHtml(b.title)}</div>
+              </div>
+              <div class="board-card-meta mono">${b.unitIds.length} ${b.unitIds.length === 1 ? "unit" : "units"} · ${escapeHtml(spec.label.split("(")[0].trim())} · ${escapeHtml(parts.join(" + ") || "Empty")} · ${b.figWidth}px</div>
+            `;
+            const actRow = document.createElement("div");
+            actRow.className = "board-card-actions";
+            const mkBtn = (txt, cls, title, fn) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = cls;
+              btn.textContent = txt;
+              btn.title = title;
+              btn.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+              return btn;
+            };
+            actRow.appendChild(mkBtn(isOpen ? "Editing" : "Open", "btn-xs", "Open combination in editor", () => openSavedBoard(b.id)));
+            actRow.appendChild(mkBtn("Duplicate", "btn-xs", "Duplicate combination", () => duplicateSavedBoard(b.id)));
+            actRow.appendChild(mkBtn("PNG", "btn-xs", "Export this combination as 3x PNG", () => exportSingleBoard(b, "png")));
+            actRow.appendChild(mkBtn("SVG", "btn-xs", "Export this combination as vector SVG", () => exportSingleBoard(b, "svg")));
+            actRow.appendChild(mkBtn("×", "icon-btn", "Delete saved combination", () => deleteSavedBoard(b.id)));
+            card.appendChild(actRow);
+            card.addEventListener("click", () => openSavedBoard(b.id));
+            sbGrid.appendChild(card);
+          }
+        }
+
+        // 3. Active Combination Studio
+        const edPanel = $("boardEditorPanel");
+        const b = state.activeBoard;
+        if (!b) {
+          edPanel.style.display = "none";
+          return;
+        }
+        edPanel.style.display = "flex";
+
+        const titleInp = $("boardTitleInput");
+        if (document.activeElement !== titleInp) titleInp.value = b.title || "";
+        const subInp = $("boardSubtitleInput");
+        if (document.activeElement !== subInp) subInp.value = b.subtitle || "";
+
+        $("btnBoardSave").textContent = b.editingId ? "Update saved" : "Save combination";
+        $("btnBoardSaveAsNew").style.display = b.editingId ? "inline-flex" : "none";
+
+        // Unit order pills
+        const orderEl = $("boardUnitOrder");
+        orderEl.innerHTML = "";
+        const rows = buildBoardRows(b);
+        if (!rows.length) {
+          orderEl.innerHTML = `<span class="panel-sub">Click Saved Units in the library above to add them to this combination.</span>`;
+        } else {
+          const lbl = document.createElement("span");
+          lbl.className = "ctrl-k";
+          lbl.textContent = "Units order:";
+          orderEl.appendChild(lbl);
+          rows.forEach((row, idx) => {
+            const pill = document.createElement("span");
+            pill.className = "board-unit-pill";
+            pill.innerHTML = `<span class="run-swatch" style="background:${row.color}"></span><span class="board-unit-pill-name" title="${escapeHtml(row.label)}">${escapeHtml(row.label)}</span>`;
+            if (rows.length > 1) {
+              const bL = document.createElement("button");
+              bL.type = "button"; bL.className = "icon-btn"; bL.title = "Move left"; bL.textContent = "‹";
+              bL.disabled = idx === 0;
+              bL.addEventListener("click", () => moveUnitInActiveBoard(row.rowId, -1));
+              const bR = document.createElement("button");
+              bR.type = "button"; bR.className = "icon-btn"; bR.title = "Move right"; bR.textContent = "›";
+              bR.disabled = idx === rows.length - 1;
+              bR.addEventListener("click", () => moveUnitInActiveBoard(row.rowId, 1));
+              pill.appendChild(bL);
+              pill.appendChild(bR);
+            }
+            const bX = document.createElement("button");
+            bX.type = "button"; bX.className = "icon-btn"; bX.title = "Remove from combination"; bX.textContent = "×";
+            bX.addEventListener("click", () => toggleUnitInActiveBoard(row.rowId));
+            pill.appendChild(bX);
+            orderEl.appendChild(pill);
+          });
+        }
+
+        // Sync controls
+        $("boardMetricSelect").value = b.metric;
+        $("boardPaletteSelect").value = b.palette;
+        $("boardScheduleSelect").value = b.schedule;
+        $("boardColsSelect").value = String(b.cols || "auto");
+        $("btnBoardWalls").classList.toggle("active", Boolean(b.showWalls));
+        $("btnBoardLabels").classList.toggle("active", Boolean(b.showLabels));
+        $("btnBoardSensors").classList.toggle("active", Boolean(b.showSensors));
+        const isAutoDot = b.sensorSize === "auto";
+        $("boardSensorSizeField").style.opacity = b.showSensors ? "1" : "0.45";
+        $("boardSensorSizeSlider").value = isAutoDot ? 0.8 : Number(b.sensorSize);
+        $("boardSensorSizeLabel").textContent = isAutoDot ? "Auto" : `${Number(b.sensorSize).toFixed(2)}px`;
+        $("btnBoardSensorAuto").style.opacity = isAutoDot ? "0.45" : "1";
+
+        const showScrub = b.metric === "hourly";
+        $("boardScrubber").classList.toggle("show", showScrub);
+        $("boardDaySlider").value = b.dayIdx;
+        $("boardHourSlider").value = b.hourIdx;
+        $("boardDayLabel").textContent = dayIndexToDateStr(b.dayIdx);
+        $("boardHourLabel").textContent = `${String(b.hourIdx).padStart(2, "0")}:00`;
+
+        const refSel = $("boardRefSelect");
+        refSel.innerHTML = `<option value="">None (no deltas)</option>`;
+        for (const r of rows) {
+          const opt = document.createElement("option");
+          opt.value = r.rowId;
+          opt.textContent = r.label;
+          refSel.appendChild(opt);
+        }
+        if (b.refUnitId && !rows.some(r => r.rowId === b.refUnitId)) b.refUnitId = "";
+        refSel.value = b.refUnitId || "";
+
+        $("btnBoardSecTitle").classList.toggle("active", Boolean(b.showTitle));
+        $("btnBoardSecPlan").classList.toggle("active", Boolean(b.showPlan));
+        $("btnBoardSecKpi").classList.toggle("active", Boolean(b.showKpi));
+        $("btnBoardSecUdi").classList.toggle("active", Boolean(b.showUdiBars));
+        $("btnBoardSecComp").classList.toggle("active", Boolean(b.showCompliance));
+        $("btnBoardSecTod").classList.toggle("active", Boolean(b.showTod));
+        $("btnBoardSecCdf").classList.toggle("active", Boolean(b.showCdf));
+        $("boardOverlayMetricSelect").style.display = b.showTod ? "" : "none";
+        $("boardOverlayMetricSelect").value = b.overlayMetric || "acc";
+
+        $("boardWidthSlider").value = b.figWidth;
+        $("boardWidthLabel").textContent = `${b.figWidth}px`;
+        document.querySelectorAll("[data-board-size]").forEach(btn => {
+          btn.style.borderColor = Number(btn.dataset.boardSize) === Number(b.figWidth) ? "var(--text-primary)" : "";
+        });
+
+        renderBoardPreviewCanvas(b, rows);
+      }
+
+      function renderBoardPreviewCanvas(board, rows) {
+        const canvas = $("canvasBoardPreview");
+        if (!canvas) return;
+        const w = Math.max(520, Math.min(1400, Number(board.figWidth) || 960));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const mCtx = canvas.getContext("2d");
+        const spec = computeBoardFigureSpec(board, rows, w, mCtx);
+        const h = spec.h;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderBoardGraphic({ ctx, board, rows, w, h });
+      }
+
+      // =========================================================================
       // MASTER RENDER & FILE INGESTION
       // =========================================================================
       function syncTopToggles() {
@@ -10414,7 +12092,8 @@
           ["tabFloorplan", "floorplan"],
           ["tabCompare", "compare"],
           ["tabReport", "report"],
-          ["tabGlare", "glare"]
+          ["tabGlare", "glare"],
+          ["tabBoards", "boards"]
         ];
         for (const [id, key] of tabs) {
           $(id).classList.toggle("active", tab === key);
@@ -10426,6 +12105,7 @@
       function renderAll() {
         syncTopToggles();
         renderSidebar();
+        updateBoardsTabBadge();
         const hasRuns = state.runs.length > 0;
         const hasGlare = state.glareDatasets.length > 0;
         const hasAny = hasRuns || hasGlare;
@@ -10437,6 +12117,7 @@
         $("viewCompare").classList.toggle("active", hasRuns && state.activeTab === "compare");
         $("viewReport").classList.toggle("active", hasRuns && state.activeTab === "report");
         $("viewGlare").classList.toggle("active", hasAny && state.activeTab === "glare");
+        $("viewBoards").classList.toggle("active", hasRuns && state.activeTab === "boards");
 
         const activeRun = getActiveRun();
         const activeGlare = getActiveGlareDs();
@@ -10457,6 +12138,7 @@
         else if (state.activeTab === "floorplan") renderFloorplanView();
         else if (state.activeTab === "compare") renderCompareView();
         else if (state.activeTab === "report") renderReportView();
+        else if (state.activeTab === "boards") renderBoardsView();
       }
 
       function fileStemKey(fileName) {
@@ -10531,6 +12213,8 @@
           if (!existing.customRenamed) existing.displayName = parsed.displayName;
           existing.locationName = parsed.locationName || existing.locationName;
           existing.fileSize = (existing.fileSize || 0) + (parsed.fileSize || 0);
+          existing.lastModified = Math.max(existing.lastModified || 0, parsed.lastModified || 0);
+          existing._missingIdbDate = Boolean(existing._missingIdbDate || parsed._missingIdbDate);
           existing.nAreas = parsed.nAreas;
           existing.areas = parsed.areas;
           existing.totalPts = parsed.totalPts;
@@ -10541,6 +12225,8 @@
         } else if (parsed.kind === "csr-glare-hourly") {
           existing.hourlyFileName = parsed.fileName;
           existing.fileSize = (existing.fileSize || 0) + (parsed.fileSize || 0);
+          existing.lastModified = Math.max(existing.lastModified || 0, parsed.lastModified || 0);
+          existing._missingIdbDate = Boolean(existing._missingIdbDate || parsed._missingIdbDate);
           existing.nHrs = parsed.nHrs;
           existing.hrs = parsed.hrs;
           existing.hmap = parsed.hmap;
@@ -10576,6 +12262,8 @@
           existing.spatialFileName = parsed.fileName;
           existing.locationName = parsed.locationName || existing.locationName;
           existing.fileSize = (existing.fileSize || 0) + (parsed.fileSize || 0);
+          existing.lastModified = Math.max(existing.lastModified || 0, parsed.lastModified || 0);
+          existing._missingIdbDate = Boolean(existing._missingIdbDate || parsed._missingIdbDate);
           if (parsed.areas && parsed.areas.length === existing.nAreas) {
             existing.areas = parsed.areas;
           }
@@ -10595,6 +12283,8 @@
           const keepSpatialFile = existing.spatialFileName;
           const keepLoc = existing.locationName;
           const prevSize = existing.fileSize || 0;
+          const keepLastModified = Math.max(existing.lastModified || 0, parsed.lastModified || 0);
+          const keepMissingDate = Boolean(existing._missingIdbDate || parsed._missingIdbDate);
           Object.assign(existing, parsed, {
             id: keepId,
             colorIdx: keepColorIdx,
@@ -10606,6 +12296,8 @@
             spatialFileName: keepSpatialFile,
             locationName: keepLoc || parsed.locationName,
             fileSize: prevSize + (parsed.fileSize || 0),
+            lastModified: keepLastModified,
+            _missingIdbDate: keepMissingDate,
             cache: new Map()
           });
           if (keepSpatial && keepSpatial.areas && keepSpatial.areas.length === existing.nAreas) {
@@ -10661,7 +12353,7 @@
         return idbPromise;
       }
 
-      async function idbPutFile(fileName, data, isBinary) {
+      async function idbPutFile(fileName, data, isBinary, lastModified = 0) {
         const size = isBinary ? data.byteLength : data.length;
         if (size > MAX_PERSIST_FILE_BYTES) return { ok: false, reason: "too-large" };
         const db = await openExplorerDb();
@@ -10669,7 +12361,10 @@
         return new Promise((resolve) => {
           try {
             const tx = db.transaction("files", "readwrite");
-            tx.objectStore("files").put({ key: fileName, fileName, isBinary, data, size, savedAt: Date.now() });
+            tx.objectStore("files").put({
+              key: fileName, fileName, isBinary, data, size,
+              lastModified: Number(lastModified) || 0, savedAt: Date.now()
+            });
             tx.oncomplete = () => {
               persistedFileKeys.add(fileName);
               updateStorageStatus();
@@ -10679,6 +12374,28 @@
           } catch (e) {
             resolve({ ok: false, reason: e?.name || "error" });
           }
+        });
+      }
+
+      async function idbBackfillLastModified(fileName, lastModified) {
+        if (!(lastModified > 0)) return;
+        const db = await openExplorerDb();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction("files", "readwrite");
+            const store = tx.objectStore("files");
+            const req = store.get(fileName);
+            req.onsuccess = () => {
+              const rec = req.result;
+              if (rec && !(rec.lastModified > 0)) {
+                rec.lastModified = Number(lastModified) || 0;
+                store.put(rec);
+              }
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch { resolve(); }
         });
       }
 
@@ -10731,17 +12448,27 @@
           const rk = getRunStableKey(r);
           if (!rk) continue;
           runKeyById.set(r.id, rk);
-          runsMeta[rk] = { displayName: r.displayName, customRenamed: Boolean(r.customRenamed), checked: r.checked !== false };
+          runsMeta[rk] = {
+            displayName: r.displayName,
+            customRenamed: Boolean(r.customRenamed),
+            checked: r.checked !== false,
+            lastModified: r.lastModified || 0
+          };
         }
         const glareMeta = {};
         for (const g of state.glareDatasets) {
           const gk = g.guidHex || g.glareFileName || g.fileName;
-          if (gk) glareMeta[gk] = { displayName: g.displayName, customRenamed: Boolean(g.customRenamed) };
+          if (gk) glareMeta[gk] = {
+            displayName: g.displayName,
+            customRenamed: Boolean(g.customRenamed),
+            lastModified: g.lastModified || 0
+          };
         }
         return {
           v: 1,
           activeTab: state.activeTab,
           activeRunKey: runKeyById.get(state.activeRunId) || null,
+          runSort: state.runSort,
           levelTolerance: state.levelTolerance,
           fpMode: state.fpMode,
           fpLevel: state.fpLevel,
@@ -10777,6 +12504,15 @@
           glareEnabled: state.glareEnabled,
           glareDgpThr: state.glareDgpThr,
           glareLimitPct: state.glareLimitPct,
+          savedUnits: state.savedUnits.map(u => ({
+            id: u.id,
+            name: u.name,
+            runKey: runKeyById.get(u.runId) || u.runKey || null,
+            levelIdx: u.levelIdx,
+            layer: u.layer,
+            unit: u.unit
+          })),
+          savedBoards: state.savedBoards.map(b => normalizeBoardObject(b)),
           settings: { ...state.settings },
           runsMeta,
           glareMeta
@@ -10863,6 +12599,7 @@
             if (meta.cmpOverlayMetric) state.cmpOverlayMetric = meta.cmpOverlayMetric;
             if (meta.cmpSortCol) state.cmpSortCol = meta.cmpSortCol;
             if (meta.cmpSortDir === 1 || meta.cmpSortDir === -1) state.cmpSortDir = meta.cmpSortDir;
+            if (["name-asc", "age-desc", "age-asc"].includes(meta.runSort)) state.runSort = meta.runSort;
             if (meta.singleMetric) state.singleMetric = meta.singleMetric;
             if (meta.singleArea != null) state.singleArea = String(meta.singleArea);
             if (meta.singleSchedule) state.singleSchedule = meta.singleSchedule;
@@ -10882,9 +12619,10 @@
               persistedFileKeys.add(rec.fileName);
               try {
                 const parsed = rec.isBinary
-                  ? parseCsrBuffer(rec.data, rec.fileName)
-                  : parseCsvText(rec.data, rec.fileName);
+                  ? parseCsrBuffer(rec.data, rec.fileName, rec.lastModified || 0)
+                  : parseCsvText(rec.data, rec.fileName, rec.lastModified || 0);
                 if (parsed.kind === "csr-scene-ignored") continue;
+                if (!(rec.lastModified > 0)) parsed._missingIdbDate = true;
                 if (parsed.kind === "csr-glare" || parsed.kind === "csr-glare-hourly") {
                   const g = mergeOrPushGlare(parsed);
                   if (!state.activeGlareId) state.activeGlareId = g.id;
@@ -10906,12 +12644,16 @@
                 if (rm) {
                   if (rm.customRenamed && rm.displayName) { r.displayName = rm.displayName; r.customRenamed = true; }
                   if (typeof rm.checked === "boolean") r.checked = rm.checked;
+                  if (!(r.lastModified > 0) && rm.lastModified > 0) r.lastModified = rm.lastModified;
                 }
               }
               for (const g of state.glareDatasets) {
                 const gk = g.guidHex || g.glareFileName || g.fileName;
                 const gm = gk && meta.glareMeta?.[gk];
-                if (gm && gm.customRenamed && gm.displayName) { g.displayName = gm.displayName; g.customRenamed = true; }
+                if (gm) {
+                  if (gm.customRenamed && gm.displayName) { g.displayName = gm.displayName; g.customRenamed = true; }
+                  if (!(g.lastModified > 0) && gm.lastModified > 0) g.lastModified = gm.lastModified;
+                }
               }
               if (meta.activeRunKey && idByKey.has(meta.activeRunKey)) {
                 state.activeRunId = idByKey.get(meta.activeRunKey);
@@ -10934,10 +12676,32 @@
                   unit: c.unit || "all"
                 })).filter(c => c.runId);
               }
-              if (meta.activeTab && ["single", "floorplan", "compare", "report", "glare"].includes(meta.activeTab)) {
+              if (Array.isArray(meta.savedUnits)) {
+                state.savedUnits = meta.savedUnits.map(u => {
+                  const runId = (u.runKey && idByKey.get(u.runKey)) || null;
+                  if (!runId) return null;
+                  return {
+                    id: u.id || `su_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    name: String(u.name || "Saved unit"),
+                    runId,
+                    runKey: u.runKey,
+                    levelIdx: String(u.levelIdx ?? "all"),
+                    layer: String(u.layer || "all"),
+                    unit: String(u.unit || "all")
+                  };
+                }).filter(Boolean);
+              }
+              if (Array.isArray(meta.savedBoards)) {
+                const validUIds = new Set(state.savedUnits.map(u => u.id));
+                state.savedBoards = meta.savedBoards
+                  .map(b => normalizeBoardObject(b, validUIds))
+                  .filter(b => b.unitIds.length > 0);
+              }
+              if (meta.activeTab && ["single", "floorplan", "compare", "report", "glare", "boards"].includes(meta.activeTab)) {
                 state.activeTab = meta.activeTab;
               }
             }
+            sortRunsAndGlare();
           }
         } finally {
           isRestoringSession = false;
@@ -10960,22 +12724,40 @@
         const beforeGlare = state.glareDatasets.length;
         let changed = 0;
         let glareChanged = 0;
+        let metaUpdated = 0;
         for (const file of files) {
-          if (state.runs.some(r => r.fileName === file.name || r.spatialFileName === file.name)) continue;
-          if (state.glareDatasets.some(g => g.glareFileName === file.name || g.hourlyFileName === file.name)) continue;
+          const existingRun = state.runs.find(r => r.fileName === file.name || r.spatialFileName === file.name);
+          if (existingRun) {
+            if ((existingRun._missingIdbDate || !(existingRun.lastModified > 0)) && file.lastModified > 0) {
+              existingRun.lastModified = Math.max(existingRun.lastModified || 0, file.lastModified);
+              await idbBackfillLastModified(file.name, file.lastModified);
+              metaUpdated++;
+            }
+            continue;
+          }
+          const existingGlare = state.glareDatasets.find(g => g.glareFileName === file.name || g.hourlyFileName === file.name);
+          if (existingGlare) {
+            if ((existingGlare._missingIdbDate || !(existingGlare.lastModified > 0)) && file.lastModified > 0) {
+              existingGlare.lastModified = Math.max(existingGlare.lastModified || 0, file.lastModified);
+              await idbBackfillLastModified(file.name, file.lastModified);
+              metaUpdated++;
+            }
+            continue;
+          }
           try {
             let parsed;
             let rawData;
             const isBinary = /\.csr$/i.test(file.name);
+            const fileLastMod = Number(file.lastModified) || 0;
             if (isBinary) {
               rawData = await file.arrayBuffer();
-              parsed = parseCsrBuffer(rawData, file.name);
+              parsed = parseCsrBuffer(rawData, file.name, fileLastMod);
             } else {
               rawData = await file.text();
-              parsed = parseCsvText(rawData, file.name);
+              parsed = parseCsvText(rawData, file.name, fileLastMod);
             }
             if (parsed.kind === "csr-scene-ignored") continue;
-            const persistRes = await idbPutFile(file.name, rawData, isBinary);
+            const persistRes = await idbPutFile(file.name, rawData, isBinary, fileLastMod);
             if (!persistRes.ok && persistRes.reason === "too-large") {
               skippedPersist.push(`${file.name} (${formatBytes(file.size)})`);
             }
@@ -10994,11 +12776,19 @@
         }
 
         syncGlarePairings();
+        sortRunsAndGlare();
         if (changed > 0 && beforeCount === 0 && state.runs.length > 0) {
-          state.activeRunId = state.runs[state.runs.length - 1].id;
-          state.fpRefId = state.runs[0].id;
-          state.monthlyRefId = state.runs[0].id;
-          state.carpetRefId = state.runs[0].id;
+          if (state.runSort === "age-desc") {
+            state.activeRunId = state.runs[0].id;
+            state.fpRefId = state.runs[state.runs.length - 1].id;
+            state.monthlyRefId = state.runs[state.runs.length - 1].id;
+            state.carpetRefId = state.runs[state.runs.length - 1].id;
+          } else {
+            state.activeRunId = state.runs[state.runs.length - 1].id;
+            state.fpRefId = state.runs[0].id;
+            state.monthlyRefId = state.runs[0].id;
+            state.carpetRefId = state.runs[0].id;
+          }
           if (state.activeTab === "glare" && state.glareDatasets.length === 0) state.activeTab = "single";
         }
         if (glareChanged > 0 && beforeGlare === 0 && state.glareDatasets.length > 0) {
@@ -11069,11 +12859,18 @@
         ingestFiles(await collectDroppedFiles(e.dataTransfer));
       });
 
+      $("runSortSelect").addEventListener("change", (e) => {
+        state.runSort = e.target.value;
+        sortRunsAndGlare();
+        scheduleSessionSave();
+        renderAll();
+      });
       $("btnSelectAll").addEventListener("click", () => { state.runs.forEach(r => { r.checked = true; }); scheduleSessionSave(); renderAll(); });
       $("btnClearRuns").addEventListener("click", () => {
         state.runs = []; state.glareDatasets = []; state.activeRunId = null; state.activeGlareId = null;
         state.cmpRefId = null; state.fpRefId = null; state.monthlyRefId = null; state.carpetRefId = null;
         state.fpCustomTiles = []; state.cmpItems = [];
+        state.savedUnits = []; state.savedBoards = []; state.activeBoard = null;
         state.glareEnabled = false;
         state.selectedDaylightSensor = null; state.selectedGlareSensor = null;
         idbClearAllFiles();
@@ -11107,6 +12904,7 @@
       $("tabCompare").addEventListener("click", () => { switchTab("compare"); scheduleSessionSave(); });
       $("tabReport").addEventListener("click", () => { switchTab("report"); scheduleSessionSave(); });
       $("tabGlare").addEventListener("click", () => { switchTab("glare"); scheduleSessionSave(); });
+      $("tabBoards").addEventListener("click", () => { switchTab("boards"); scheduleSessionSave(); });
       $("btnJumpGlareTab").addEventListener("click", () => {
         const r = getActiveRun();
         if (r && r.glare) state.activeGlareId = r.glare.id;
@@ -11120,6 +12918,25 @@
       $("fpLevelSelect").addEventListener("change", (e) => { state.fpLevel = e.target.value; state.fpUnit = "all"; scheduleSessionSave(); renderFloorplanView(); });
       $("fpLayerSelect").addEventListener("change", (e) => { state.fpLayer = e.target.value; state.fpUnit = "all"; scheduleSessionSave(); renderFloorplanView(); });
       $("fpUnitSelect").addEventListener("change", (e) => { state.fpUnit = e.target.value; scheduleSessionSave(); renderFloorplanView(); });
+      $("btnFpSaveUnit").addEventListener("click", () => {
+        const spatialRuns = state.runs.filter(r => r?.spatial?.areas?.length);
+        const primary = (getActiveRun()?.spatial ? getActiveRun() : (spatialRuns[0] || getActiveRun()));
+        if (!primary) return;
+        const res = addSavedUnit({
+          runId: primary.id,
+          levelIdx: state.fpLevel || "all",
+          layer: state.fpLayer || "all",
+          unit: state.fpUnit || "all"
+        });
+        const btn = $("btnFpSaveUnit");
+        if (res && !res.created) {
+          showNotice(`Already in Saved Units as "${res.savedUnit.name}".`);
+        } else if (res && res.created && btn) {
+          const prev = btn.textContent;
+          btn.textContent = "Saved ✓";
+          setTimeout(() => { btn.textContent = prev; }, 1200);
+        }
+      });
       $("fpLevelTolInput").addEventListener("change", (e) => {
         const raw = String(e.target.value).replace(",", ".");
         const parsed = parseFloat(raw);
@@ -11326,6 +13143,94 @@
         scheduleSessionSave();
         renderAll();
       });
+
+      // Saved Units & Saved Boards controls
+      $("btnToggleUnitPicker").addEventListener("click", () => {
+        state.boardPickerOpen = !state.boardPickerOpen;
+        syncBoardUnitPicker();
+      });
+      $("btnCloseUnitPicker").addEventListener("click", () => {
+        state.boardPickerOpen = false;
+        syncBoardUnitPicker();
+      });
+      $("buRunSelect").addEventListener("change", () => {
+        $("buLevelSelect").value = "all";
+        $("buLayerSelect").value = "all";
+        $("buUnitSelect").value = "all";
+        syncBoardUnitPicker();
+      });
+      $("buLevelSelect").addEventListener("change", () => {
+        $("buUnitSelect").value = "all";
+        syncBoardUnitPicker();
+      });
+      $("buLayerSelect").addEventListener("change", () => {
+        $("buUnitSelect").value = "all";
+        syncBoardUnitPicker();
+      });
+      $("btnBuSave").addEventListener("click", () => {
+        const res = addSavedUnit({
+          runId: $("buRunSelect").value,
+          levelIdx: $("buLevelSelect").value || "all",
+          layer: $("buLayerSelect").value || "all",
+          unit: $("buUnitSelect").value || "all",
+          name: $("buNameInput").value
+        });
+        if (res && !res.created) {
+          showNotice(`Already in Saved Units as "${res.savedUnit.name}".`);
+        } else {
+          $("buNameInput").value = "";
+        }
+        renderBoardsView();
+      });
+
+      $("btnBoardNew").addEventListener("click", () => {
+        state.activeBoard = createBoardDraft([]);
+        renderBoardsView();
+      });
+      $("btnExportBoardsPngZip").addEventListener("click", () => exportAllBoardsZip("png"));
+      $("btnExportBoardsSvgZip").addEventListener("click", () => exportAllBoardsZip("svg"));
+
+      const updateActiveBoard = (fn) => {
+        if (!state.activeBoard) return;
+        fn(state.activeBoard);
+        renderBoardsView();
+      };
+      $("boardTitleInput").addEventListener("input", (e) => { if (state.activeBoard) { state.activeBoard.title = e.target.value; renderBoardPreviewCanvas(state.activeBoard, buildBoardRows(state.activeBoard)); } });
+      $("boardSubtitleInput").addEventListener("input", (e) => { if (state.activeBoard) { state.activeBoard.subtitle = e.target.value; renderBoardPreviewCanvas(state.activeBoard, buildBoardRows(state.activeBoard)); } });
+      $("btnBoardSave").addEventListener("click", () => saveActiveBoard(false));
+      $("btnBoardSaveAsNew").addEventListener("click", () => saveActiveBoard(true));
+      $("btnBoardClose").addEventListener("click", () => closeActiveBoard());
+      $("btnBoardExportPng").addEventListener("click", () => { if (state.activeBoard) exportSingleBoard(state.activeBoard, "png"); });
+      $("btnBoardExportSvg").addEventListener("click", () => { if (state.activeBoard) exportSingleBoard(state.activeBoard, "svg"); });
+
+      $("boardMetricSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.metric = e.target.value; }));
+      $("boardPaletteSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.palette = e.target.value; }));
+      $("boardScheduleSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.schedule = e.target.value; }));
+      $("boardRefSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.refUnitId = e.target.value; }));
+      $("boardColsSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.cols = e.target.value; }));
+      $("btnBoardWalls").addEventListener("click", () => updateActiveBoard(b => { b.showWalls = !b.showWalls; }));
+      $("btnBoardLabels").addEventListener("click", () => updateActiveBoard(b => { b.showLabels = !b.showLabels; }));
+      $("btnBoardSensors").addEventListener("click", () => updateActiveBoard(b => { b.showSensors = !b.showSensors; }));
+      $("boardSensorSizeSlider").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (Number.isFinite(v) && v > 0) updateActiveBoard(b => { b.sensorSize = v; b.showSensors = true; });
+      });
+      $("btnBoardSensorAuto").addEventListener("click", () => updateActiveBoard(b => { b.sensorSize = "auto"; }));
+      $("boardDaySlider").addEventListener("input", (e) => updateActiveBoard(b => { b.dayIdx = parseInt(e.target.value, 10) || 0; }));
+      $("boardHourSlider").addEventListener("input", (e) => updateActiveBoard(b => { b.hourIdx = parseInt(e.target.value, 10) || 12; }));
+
+      $("btnBoardSecTitle").addEventListener("click", () => updateActiveBoard(b => { b.showTitle = !b.showTitle; }));
+      $("btnBoardSecPlan").addEventListener("click", () => updateActiveBoard(b => { b.showPlan = !b.showPlan; }));
+      $("btnBoardSecKpi").addEventListener("click", () => updateActiveBoard(b => { b.showKpi = !b.showKpi; }));
+      $("btnBoardSecUdi").addEventListener("click", () => updateActiveBoard(b => { b.showUdiBars = !b.showUdiBars; }));
+      $("btnBoardSecComp").addEventListener("click", () => updateActiveBoard(b => { b.showCompliance = !b.showCompliance; }));
+      $("btnBoardSecTod").addEventListener("click", () => updateActiveBoard(b => { b.showTod = !b.showTod; }));
+      $("btnBoardSecCdf").addEventListener("click", () => updateActiveBoard(b => { b.showCdf = !b.showCdf; }));
+      $("boardOverlayMetricSelect").addEventListener("change", (e) => updateActiveBoard(b => { b.overlayMetric = e.target.value; }));
+      document.querySelectorAll("[data-board-size]").forEach(btn => {
+        btn.addEventListener("click", () => updateActiveBoard(b => { b.figWidth = Number(btn.dataset.boardSize) || 960; }));
+      });
+      $("boardWidthSlider").addEventListener("input", (e) => updateActiveBoard(b => { b.figWidth = Number(e.target.value) || 960; }));
 
       let resizeTimer = null;
       window.addEventListener("resize", () => {
